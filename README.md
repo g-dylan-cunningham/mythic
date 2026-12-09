@@ -27,6 +27,12 @@ cd apps/web
 npm run dev
 ```
 
+Keep this machine's local settings in `apps/web/.env.local`. It is the single
+local environment file for both the development server and local builds.
+`apps/web/.env.local.example` is a tracked reference template; Next.js does not
+load it. Avoid a separate `.env.development.local`, which would override these
+settings only during development. Restart the development server after changes.
+
 Configure the Supabase target in `apps/web/.env.local`:
 
 ```bash
@@ -66,6 +72,9 @@ npm run supabase:start
 Local Supabase requires Docker Desktop or another Docker-compatible runtime.
 
 ## Database
+
+Delivery Desk setup, local migration, and later hosted rollout are documented in
+[Delivery Desk foundation setup](docs/prd/delivery-desk-setup.md).
 
 Schema changes should be made as SQL migrations under `supabase/migrations`.
 The local seed file is `supabase/seed.sql`.

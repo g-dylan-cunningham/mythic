@@ -7,6 +7,7 @@ import {
 
 const activeFlags = {
   pricing: true,
+  deliveryDesk: true,
   apparelOrdering: true,
   operationalReports: true,
   printavoFetching: true,
@@ -124,7 +125,7 @@ test("inactive accounts cannot access enabled tools", () => {
 test("dashboard catalog contains only the active rollout tools", () => {
   assert.deepEqual(
     dashboardTools.map((tool) => tool.feature),
-    ["pricing", "ssInventory", "printavoFetching"],
+    ["pricing", "deliveryDesk", "ssInventory", "printavoFetching"],
   );
 });
 
@@ -140,4 +141,16 @@ test("pricing is available to every active role, department and authority", () =
     }
   }
   assert.equal(canAccessFeatureWithFlags(null, "pricing", activeFlags), false);
+});
+
+test("Delivery Desk is available to every active role and respects its flag", () => {
+  for (const role of ["owner", "admin", "staff", "customer"]) {
+    for (const department of [null, "sales", "design", "production", "logistics", "operations"]) {
+      const account = profile({ role, department });
+      assert.equal(canAccessFeatureWithFlags(account, "deliveryDesk", activeFlags), true);
+      assert.equal(canAccessFeatureWithFlags(account, "deliveryDesk", { ...activeFlags, deliveryDesk: false }), false);
+      assert.equal(canAccessFeatureWithFlags({ ...account, is_active: false }, "deliveryDesk", activeFlags), false);
+    }
+  }
+  assert.equal(canAccessFeatureWithFlags(null, "deliveryDesk", activeFlags), false);
 });

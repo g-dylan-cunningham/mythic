@@ -5,6 +5,7 @@ import { apparelOrderingRollout } from "../apparel-ordering/rollout.ts";
 export const FEATURE_KEYS = [
   "apparelOrdering",
   "pricing",
+  "deliveryDesk",
   "ssInventory",
   "printavoFetching",
   "productionSuite",
@@ -20,6 +21,7 @@ const retainedFeaturesEnabled =
 export const featureFlags: FeatureFlags = Object.freeze({
   apparelOrdering: apparelOrderingRollout.featureEnabled,
   pricing: true,
+  deliveryDesk: process.env.MYTHIC_ENABLE_DELIVERY_DESK !== "false",
   ssInventory: true,
   printavoFetching: true,
   productionSuite: retainedFeaturesEnabled,
@@ -46,6 +48,7 @@ export function canAccessFeatureWithFlags(
 
   switch (feature) {
     case "pricing":
+    case "deliveryDesk":
       return true;
     case "apparelOrdering":
       return false;
@@ -68,6 +71,14 @@ export function canAccessFeature(
 
 export const dashboardTools = [
   ...migratedTools,
+  {
+    description:
+      "Plan local routes, organize pickups and errands, and track delivery work.",
+    feature: "deliveryDesk",
+    href: "/delivery-planning",
+    label: "Delivery Desk",
+    source: "Mythic Press",
+  },
   {
     description:
       "Look up S&S styles and SKUs, check availability, and review warehouse quantities.",
