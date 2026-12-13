@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { ToolsMenu } from "@/app/components/tools-menu";
 import { HoverText } from "@/app/components/hover-text";
 import { PendingSubmitButton } from "@/app/components/pending-submit-button";
 import { signOut } from "@/app/login/actions";
@@ -68,16 +70,9 @@ export async function GlobalAppHeader() {
 
         <div className="flex min-w-0 items-center gap-3">
           {tools.length > 0 ? (
-            <details className="group relative">
-              <summary className="cursor-pointer rounded-md border border-neutral-700 px-3 py-2 text-sm">Tools</summary>
-              <nav aria-label="Tools" className="absolute right-0 z-50 mt-2 w-64 rounded-lg border border-neutral-800 bg-neutral-950 p-2 shadow-xl">
-                {tools.map((tool) => (
-                  <Link key={tool.href} href={tool.href} className="block rounded-md px-3 py-3 text-sm text-neutral-200 hover:bg-neutral-800 focus:bg-neutral-800">
-                    {tool.label}
-                  </Link>
-                ))}
-              </nav>
-            </details>
+            <Suspense fallback={null}>
+              <ToolsMenu tools={tools.map(({ href, label }) => ({ href, label }))} />
+            </Suspense>
           ) : null}
           <Link
             className="hidden text-sm text-neutral-400 hover:text-neutral-200 sm:block"

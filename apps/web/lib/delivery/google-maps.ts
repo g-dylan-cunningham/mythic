@@ -112,5 +112,23 @@ export function createDeliveryMapsClient(apiKey: string, fetcher: typeof fetch =
     return bytes;
   }
 
-  return { geocode, verify, staticMap };
+  async function estimateRun(placeIds: string[]) {
+    if (!placeIds.length || placeIds.length > 25 || placeIds.some(id => !placeIdSchema.safeParse(id).success)) {
+      throw new DeliveryMapsError("Choose between 1 and 25 verified destinations for a driving estimate.");
+    }
+    const body = await json("Routes", "https://routes.googleapis.com/directions/v2:computeRoutes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": "routes.distanceMeters,routes.duration" },
+      body: JSON.stringify({ origin: { address: HEADQUARTERS }, destination: { address: HEADQUARTERS },
+        intermediates: placeIds.map(placeId => ({ placeId })), travelMode: "DRIVE", routingPreference: "TRAFFIC_UNAWARE",
+        optimizeWaypointOrder: false, computeAlternativeRoutes: false, languageCode: "en-US", units: "IMPERIAL" }),
+    });
+    const route = routeSchema.safeParse(body.routes?.[0]);
+    if (!route.success) throw new DeliveryMapsError("Google could not estimate this run. Verify the destinations and try again.");
+    // This is already the entire HQ → stops → HQ route. Do not double it as we
+    // do for the individual destination estimates used for zone classification.
+    return { minutes: Math.max(1, Math.ceil(Number(route.data.duration.slice(0, -1)) / 60)), miles: Math.round(route.data.distanceMeters / 1609.344 * 10) / 10 };
+  }
+
+  return { geocode, verify, staticMap, estimateRun };
 }

@@ -1,9 +1,10 @@
-# Delivery Desk foundation setup
+# Delivery Desk setup
 
 Foundation implemented November 30, 2026. Address workflow updated December 2, 2026.
 Full-address requirements updated December 7, 2026.
 Ready date groups updated December 8, 2026.
 Google verification, zone calculation, and map previews connected December 9, 2026.
+Week/day planning and multiple departures per date implemented December 9, 2026.
 
 December 9 verification: all 84 application tests, TypeScript, targeted lint,
 and the production build passed. A signed-in local staff browser run verified
@@ -29,19 +30,23 @@ account were removed; existing delivery assignments were not changed.
 - Server-side `deliveryDesk` feature flag, **on by default**.
 - Access for all active roles: owner, admin, staff, and customer. Department and
   authority do not limit this tool. Signed-out and inactive accounts are denied.
-- Route board with Tulsa dates, Ready/Attention/selected queues, direct optional
+- Five-day overview and daily dispatch with Tulsa dates, an unscheduled inbox and
+  Needs attention, multiple named runs per day, departure times, individual/bulk
+  job moves and undo, whole-run date editing, and a per-run driver checklist.
+- Direct optional
   task addresses, address editing on existing stops, per-task salesperson/type/
   details, favorite-location save/reuse/confirmed removal, scheduling/unscheduling,
   loading/carton/contact/instruction editing, loading progress,
   route driver/passenger/vehicle notes, Google Maps handoff,
-  manual/task completion, and the latest 100 completions.
+  manual/task completion, paginated/searchable completion history and private
+  proof viewing, and a readable recent schedule-change timeline.
 - Delivery-rate policy reference and tested zone/date/directions helpers.
 - Google verification when saving a destination, an explicit **Verify address**
   action for existing stops, persisted round-trip estimates and zones, and a
   server-fetched Google road map with verified destination pins.
-- Ready jobs grouped into scheduled-date accordions, including the selected
-  run, with stop counts and View run links. Today (Tulsa time) opens by default;
-  other dates start closed. Unscheduled jobs remain visible above the date groups.
+- Scheduled jobs belong to an explicit run ID and leave the unscheduled inbox.
+  Five-day overview groups departures under their days; daily dispatch puts the
+  inbox beside that day's runs. The selected run opens by default.
 - Nine-table schema with RLS, explicit grants, private proof storage, audit
   triggers, immutable shipping evidence, and key uniqueness/foreign keys.
 
@@ -55,10 +60,84 @@ workflows are not exposed yet. The source Site has not been retired.
 The December 2 screenshot comparison and remaining requirements are tracked in
 [Screenshot alignment](delivery-desk-integration-review.md#screenshot-alignment--december-2-2026).
 
+## Plan multiple delivery runs
+
+Use **+ New run** to create a named departure with a date, departure time,
+driver, optional salesperson, and vehicle/handoff notes. Two runs on the same
+date remain independent. Existing route and job IDs are preserved; earlier
+routes receive the editable name `Delivery run` and a 10:00 AM departure.
+
+**5-day overview** is the default. It shows yesterday, today, and the next three
+days in Tulsa time, including empty days. All five columns fit on one row on
+desktop; smaller screens use fewer columns. Single-chevron arrows move the
+window one calendar day; double chevrons move it five days. Paging preserves the
+selected day. Selecting any date tile preserves the visible window, so selection
+can occupy any of the five positions. A green Today badge is independent of the
+selected highlight and keyboard focus. **Today** selects the current Tulsa date
+and resets the window to yesterday through the next three days, preserving the
+chosen layout. The planner toolbar has no calendar picker; run scheduling still
+has its own date fields.
+If the selected day goes offscreen, **Show selected day** reveals it with the
+smallest window shift. The selected date and window start are stored separately
+in `date` and `start` URL parameters for refresh, sharing, and browser Back.
+**Daily dispatch** puts the inbox beside the selected day's runs, even while
+browsing a different window. Existing `view=week` links open the five-day overview;
+links without `start` place their selected day in the second position initially.
+Creating or editing a run reveals its date without moving an already-visible
+date's position. Browsing and selecting dates never reschedules jobs.
+**+ Add task** opens the task composer.
+
+Choose **Choose day & run** or **Move job**, or select up to 100 jobs and use
+**Move selected**. Pick a day and an explicit run, with shortcuts for today,
+Tuesday, and Friday. An empty day offers **Create a run** without losing the
+selected jobs. Choosing the unscheduled inbox removes their assignment. Moves
+are transactional: one stale/completed/unavailable job or invalid destination
+rejects all assignment changes. Address verification is required for mapped
+destinations. Changing runs clears loading checks. **Undo move** uses the saved
+versions and rejects intervening edits; returning an overdue job to a past run
+is deliberately not offered.
+
+**Edit run / change day** changes a whole planned run while retaining its job
+IDs and assignments. A changed day clears loading checks. Runs containing a
+completion proof keep their historical date, including against direct database
+updates. Move their unfinished jobs individually instead. Only empty runs can
+be deleted. Task deletion archives the job and retains its audit trail.
+
+Each run has its own **Map** and **Driver checklist**. Map requests carry the
+run ID, so another departure on the same day cannot add unrelated destinations
+to its preview or driving link. The driver page offers day/run selection,
+loading checks, contacts, instructions, destination navigation, manual/task
+completion, and a manual **Refresh checklist**. Saving completion retains the
+driver's current run and keeps completed jobs in its manifest.
+
+**Completions** searches completion records by customer, invoice, address, driver,
+or recipient, with inclusive Tulsa-date filters and 25 records per page.
+Existing proof images use authenticated access and 60-second signed URLs.
+Job Tracking now provides current delivery status and per-job activity separately
+from completion evidence. Audit Review is restricted to owners/admins. Both reuse
+`audit_logs`; assignment and run changes preserve their event-time context. The
+older schedule-only RPC remains for compatibility.
+
+This increment reuses all nine existing domain tables. The additional migration
+is `20261209143648_delivery_multiple_runs.sql`; apply it before running this UI.
+Driver real-time behavior is explicitly deferred. Historical import, new proof
+capture, failed-attempt recording, actual departure/return tracking, manual stop
+ordering, and measured route optimization remain separate increments.
+
+### Deferred requirement: real-time driver updates
+
+Saved at the user's request on December 9. There are no new subscriptions,
+background polling, live-location tracking, or automatic plan pushes in this
+increment. Driver screens read a snapshot and refresh on user request or their
+own saves. A later increment should define authenticated run subscriptions,
+visible plan revisions, acknowledgement of changes after departure, reconnect
+and offline behavior, and conflicts with a driver's in-progress work. Define
+actual departure/return state before automating changes to a run on the road.
+
 ## Add an address or favorite
 
-Use **Add delivery task** above the route board. Enter the overview, optional
-salesperson, address, type, and details, then choose **Add to Ready**. Addressless
+Use **+ Add task** or expand the task composer below the planner. Enter the overview, optional
+salesperson, address, type, and details, then choose **Add to inbox**. Addressless
 checklist tasks remain supported; a Delivery-type stop requires a destination.
 Any destination entered must include a street number/name, city, US state, and
 five-digit ZIP (or ZIP+4). Example: `2015 E 3rd Street, Tulsa, OK 74104`.
@@ -74,7 +153,7 @@ favorite fills the address and fills the overview only when it is empty. Saving
 the same trimmed address updates its favorite name. Removing a favorite requires
 confirmation and does not change addresses already copied to tasks.
 
-For an existing stop, use **Verify address** in Ready or Selected route. To edit
+For an existing stop, use **Verify address** in its inbox or run card. To edit
 the destination, open **Show details → Delivery address**, enter its address,
 and choose **Save and verify address**. Loading/details contains the separate task
 salesperson, stop type, and notes. The route's salesperson riding along remains
@@ -178,8 +257,9 @@ some older schema changes already exist without corresponding history entries.
 A rehearsal confirmed that replaying them hits an existing-type error. Repairing
 only the retired marker is therefore insufficient.
 
-The targeted script applies **only** the new Delivery Desk SQL and inserts its
-history entry in the same transaction. It uses the local Docker container
+The targeted script applies **only** the Delivery Desk foundation, multiple-run,
+audit activity, and saved Printavo order migrations, in order, and inserts each history entry in the same transaction as
+its schema changes. It uses the local Docker container
 `supabase_db_mythic`, never a linked project, and does not reset local data or
 change old migration-history entries. Repeat runs are safe. Back up first:
 
@@ -197,11 +277,14 @@ comparing actual objects and migration contents. Do not mark every old migration
 applied without checking it. Do not use `supabase:reset` for this update unless
 you intentionally want to erase and recreate local data.
 
-Migration file:
-`supabase/migrations/20261130131640_delivery_desk_foundation.sql`.
+Migration files:
+`supabase/migrations/20261130131640_delivery_desk_foundation.sql` and
+`supabase/migrations/20261209143648_delivery_multiple_runs.sql`.
+The current UI also requires `20261210171830_audit_activity_foundation.sql` and
+`20261211194024_delivery_printavo_saved_orders.sql`, in that order.
 
-Open `http://localhost:3000/delivery-planning`. Create a task without a location,
-schedule it for today or a future date, reload, update loading/details, and mark
+Open `http://localhost:3000/delivery-planning`. Create a run and a task without a location,
+assign it to the run, reload, update loading/details, and mark
 it complete. It should leave active queues and appear in History. Imported or
 otherwise persisted favorite locations are offered in the task composer.
 
@@ -358,3 +441,163 @@ Two separate test deliveries were scheduled for one date: they shared one route
 ID and produced a two-waypoint driver link starting/ending at headquarters.
 No optimizer or provider calls were used. Cleanup targeted only the two named
 test stops and their empty route; no hosted changes were made.
+
+
+### Job Tracking and Audit Review — December 10, 2026
+
+Requirements agreed with the user:
+
+- Delivery Desk focuses on planning, logistics, and driver execution.
+- Job Tracking is a separate internal staff tool for customer/order inquiries.
+  Its first release reports delivery progress only; it does not imply that an
+  entire apparel order or production job is complete.
+- Audit Review is a separate owner/admin tool for reviewing recorded employee
+  and system changes. Advanced team summaries and productivity comparisons are
+  future work. Event counts must not be described as hours worked or throughput.
+- Reuse `audit_logs`, leave legacy data incomplete, and prepare for retained task
+  management without enabling or changing its workflow.
+
+Apply `20261210171830_audit_activity_foundation.sql` after the two delivery
+migrations. `npm run supabase:migrate:delivery:local` includes all three and is
+local-only/idempotent. `npm run supabase:test:delivery` includes the audit suite.
+Hosted Supabase application remains a separate deployment step.
+
+Tools navigation now includes `/job-tracking` for active owner/admin/staff
+accounts and `/audit-review` for active owner/admin accounts. Customer accounts
+keep their previous Delivery Desk permissions but cannot search internal jobs
+or read the company audit feed. Authorization is enforced in pages/layouts and
+DB readers; feature availability remains centralized in the feature catalog.
+`MYTHIC_ENABLE_JOB_TRACKING=false` and `MYTHIC_ENABLE_AUDIT_REVIEW=false` disable
+the respective application tools. Both default on. No new credentials are needed.
+
+The audit migration adds `domain`, `related_domains`, `source_surface`,
+`actor_type`, `group_id`, and `event_version` to the existing table, plus query
+indexes. Primary and related domains use a controlled vocabulary. One event can
+belong to delivery and apparel and appears once in review results. Related apparel
+context is derived from confirmed vendor-line mappings, rather than assuming
+every Printavo order is apparel work. Source surface
+is separate from business domain. Server Actions supply fixed surface names and
+an action-group UUID using request headers. Sources are declared context, never
+an authorization mechanism or cryptographic evidence of a browser screen;
+direct API/DB writes without that context are labeled unknown.
+
+Database triggers record committed changes atomically with the mutation and
+omit unchanged field values. Event metadata includes allowlisted before/after
+values, stable entity/job/order IDs, employee label/role/department snapshots,
+assignment labels, and run-member job IDs at event time. Tokens, legacy payloads,
+email bodies, raw vendor error messages, and proof storage keys are omitted.
+Vendor error-state changes use boolean indicators. Application roles cannot
+update, delete, or truncate audit records. A failed audit insert rolls back the
+business mutation. Bulk effects share a group; automatic loading resets after a
+run changes day identify System separately from the initiating employee.
+
+Coverage: job creation, details edits, addresses added/changed/removed,
+verification success/failure when persisted, run assignment/moves/unscheduling,
+loading changes, completion and completion corrections, archival/restoration,
+run creation/editing/removal, favorites, and safe changes to the existing
+shipping/request tables. Failed drafts that never create or change a job do not
+produce a fictional completed action. Other modules' existing events remain
+visible as legacy/partial coverage; this release does not claim every existing
+Mythic action is already instrumented.
+
+Job search includes unfinished, completed, and archived jobs. Status is derived
+from current operational records, while the timeline explains changes. Searches
+are literal, paginated, and bounded. Activity timestamps/date filters use Phoenix
+time; run dates/departure times retain Tulsa business time. Existing private proof
+images retain their authenticated, short-lived signed-link workflow.
+
+Future task integration: `production_job_events` remains the retained workflow's
+operational history. The private, unexposed `audit_private.activity_events` view
+normalizes it with shared audit rows and deduplicates a mirrored event using
+`metadata.production_event_id`. The launch readers do not expose retained task
+history. When that feature is reactivated, add an authorized reader over the
+adapter, link delivery/order/task IDs, and write task operational/shared events
+transactionally under one action group. Focused comments mark scheduling,
+completion, and the shared event contract. No task writes or real-time driver
+updates were introduced.
+
+### Run cards: inline edits and combined driving estimates — December 10, 2026
+
+Run names and driver names are clickable in the run-card header, including when
+the manifest is collapsed. Save or Enter commits an edit; Cancel or Escape keeps
+the saved value. Driver remains free text and can be cleared. Run names require
+1–100 nonblank characters; driver names allow up to 150. Each action patches only
+that field, checks the version captured when editing began, and retains the
+existing audit trigger. Conflicts retain the draft and refresh the saved run for
+review. Renaming/assigning does not change dates, departure times, notes, jobs,
+or loading checks. The existing full editor remains for date and handoff edits.
+
+The header shows job count/status, an estimated driving duration and mileage,
+and the editable driver. `/delivery-planning/run-estimate?run=<id>` authenticates,
+enforces the Delivery Desk feature flag, reads actual current run membership,
+and calls the already-configured Google Routes API. It uses Mythic Press as both
+origin and destination, with verified destinations in persisted stop order;
+it does not optimize or rearrange jobs. Individual round-trip estimates used for
+zones are not added together. Explicit route positions take precedence, followed
+by creation time and stable job ID, consistently in the planner and driver data.
+
+Totals cover the entire planned run, including completed jobs, and exclude
+loading, time at stops, and live traffic. Addressless errands remain counted as
+jobs but add no driving waypoint. Missing/unverified delivery addresses prevent a
+partial total from being presented as the full run. Up to 25 destinations are
+supported; failures show an unavailable state and a manual Retry control.
+
+The provider result is cached on the server for 15 minutes by the ordered place
+IDs and headquarters; authorization and fresh membership checks occur outside
+that cache on every request. Requests load asynchronously and do not delay the
+planner. Credentials and provider requests stay server-side. The endpoint's
+browser response is private/no-store. No additional Google API, credential, table, or migration
+is required; the existing Google Routes API/key configuration is reused.
+
+### Saved Printavo order intake MVP — December 11, 2026
+
+Internal staff can choose **+ Printavo order** on Planning, search saved orders,
+and select an invoice. The default filter shows Complete · Local Delivery;
+turning it off allows browsing other saved statuses, with a readiness warning.
+These are existing `api_raw_payloads` snapshots, not live Printavo data. The UI
+shows the snapshot timestamp and warns that status and shipping details may be
+stale. No updated Printavo credential is required for this MVP.
+
+The draft defaults to **Delivery**, the invoice/job overview, salesperson, and
+the order's **shipping** address. Billing addresses are never substituted. The
+user can edit the destination, type, overview, salesperson, and instructions.
+A full street address, city, state, and ZIP is required; the existing Google
+Geocoding/Routes configuration verifies it and calculates its zone before saving.
+Edits affect the Mythic delivery only and never update Printavo. Carton counts
+are not inferred from Printavo item quantities.
+
+**Add to delivery plan** creates an unscheduled `delivery_stops` record with
+`source_kind=printavo`, the real Printavo order ID, and invoice identity. The
+existing planner then assigns it to a day/run; Job Tracking shows its status and
+audit history. The shared audit trigger records the employee, Delivery Desk
+source, and order association. Existing address/detail editors remain available.
+Printavo deliveries retain their existing full proof-of-delivery requirements.
+
+An order already linked to a delivery, including a completed or archived one,
+opens that existing job instead of creating another. Database uniqueness also
+protects simultaneous submissions. Repeating intake never overwrites local
+addresses, notes, run assignments, loading checks, or completion evidence. This
+MVP models one delivery job per Printavo order; split deliveries are future work.
+
+`20261211194024_delivery_printavo_saved_orders.sql` adds functions only. A
+restricted, authenticated projection reads the newest snapshot for each order
+and returns an allowlist of delivery fields to active owner/admin/staff accounts.
+Raw payload permissions remain unchanged; private notes, vendor URLs, tokens,
+and arbitrary JSON are not exposed. Customers cannot browse or import saved
+orders. The list is bounded to the 500 most recently saved orders and reports
+when older orders are omitted. The migration is applied locally; apply it after
+the existing delivery/audit migrations on the hosted database during rollout.
+
+No new tables, live Printavo synchronization, production task writes, or retained
+task-feature activation are introduced. Future live synchronization can populate
+the same saved snapshots and reuse this order identity without replacing local
+delivery edits. Existing audit/task integration extension points remain intact.
+
+Validation: 110 application unit tests and 128 rollback-only database checks
+passed, along with scoped lint, TypeScript, and the production build. A disposable
+local browser test verified shipping prefill (including billing exclusion),
+editable address/type defaults, real Google verification/zone assignment,
+creation into the inbox, scheduling into a run, Job Tracking/audit association,
+duplicate Server Action replay preserving local changes, mobile layout, and
+customer denial. All temporary snapshots, jobs, runs, audit rows, and users were
+removed after the browser check.

@@ -3,17 +3,28 @@ import test from "node:test";
 import {
   canAccessFeatureWithFlags,
   dashboardTools,
+  canImportPrintavoDelivery,
 } from "./feature-flags.ts";
 
 const activeFlags = {
   pricing: true,
   deliveryDesk: true,
+  jobTracking: true,
+  auditReview: true,
   apparelOrdering: true,
   operationalReports: true,
   printavoFetching: true,
   productionSuite: true,
   ssInventory: true,
 };
+
+test("saved Printavo delivery import is internal and follows the delivery flag without enabling vendor fetching", () => {
+  for (const role of ["owner", "admin", "staff"]) assert.equal(canImportPrintavoDelivery(profile({ role }), activeFlags), true);
+  assert.equal(canImportPrintavoDelivery(profile({ role: "customer" }), activeFlags), false);
+  assert.equal(canImportPrintavoDelivery(profile({ is_active: false }), activeFlags), false);
+  assert.equal(canImportPrintavoDelivery(profile(), { ...activeFlags, deliveryDesk: false }), false);
+  assert.equal(canImportPrintavoDelivery(profile(), { ...activeFlags, printavoFetching: false, productionSuite: false }), true);
+});
 
 function profile(overrides = {}) {
   return {
@@ -125,7 +136,7 @@ test("inactive accounts cannot access enabled tools", () => {
 test("dashboard catalog contains only the active rollout tools", () => {
   assert.deepEqual(
     dashboardTools.map((tool) => tool.feature),
-    ["pricing", "deliveryDesk", "ssInventory", "printavoFetching"],
+    ["pricing", "deliveryDesk", "jobTracking", "auditReview", "ssInventory", "printavoFetching"],
   );
 });
 
@@ -153,4 +164,17 @@ test("Delivery Desk is available to every active role and respects its flag", ()
     }
   }
   assert.equal(canAccessFeatureWithFlags(null, "deliveryDesk", activeFlags), false);
+});
+
+
+test("job tracking is internal and audit review is owner/admin only", () => {
+  for (const role of ["owner", "admin", "staff", "customer"]) {
+    const account = profile({ role });
+    assert.equal(canAccessFeatureWithFlags(account, "jobTracking", activeFlags), role !== "customer");
+    assert.equal(canAccessFeatureWithFlags(account, "auditReview", activeFlags), role === "owner" || role === "admin");
+    for (const feature of ["jobTracking", "auditReview"]) {
+      assert.equal(canAccessFeatureWithFlags(account, feature, { ...activeFlags, [feature]: false }), false);
+      assert.equal(canAccessFeatureWithFlags({ ...account, is_active: false }, feature, activeFlags), false);
+    }
+  }
 });

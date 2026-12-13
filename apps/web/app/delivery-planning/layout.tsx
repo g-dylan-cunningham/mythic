@@ -16,7 +16,7 @@ export default async function DeliveryLayout({ children }: { children: React.Rea
   return (
     <main className={styles.shell}>
       <div className={styles.container}>
-        <DeliveryNavigation />
+        <DeliveryNavigation canTrackJobs={canAccessFeature(profile, "jobTracking")} />
         {children}
       </div>
     </main>

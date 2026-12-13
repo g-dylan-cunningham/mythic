@@ -54,7 +54,7 @@ export function TaskComposer({ date, locations }: { date: string; locations: Del
       <div className={styles.composerIntro}>
         <p className={styles.eyebrow}>Add delivery task</p>
         <h2>Plan an errand or client stop</h2>
-        <p>New tasks are saved to Ready, then scheduled for a route day.</p>
+        <p>New tasks enter the unscheduled inbox. Choose a day and delivery run when they are ready.</p>
       </div>
       <div className={styles.composerBody}>
         {/* Controlled draft fields also serve favorite actions; only createAction clears them. */}
@@ -67,7 +67,7 @@ export function TaskComposer({ date, locations }: { date: string; locations: Del
             <label className={`${styles.label} ${styles.detailsField}`}>Other details<textarea className={fieldClass} name="details" rows={1} maxLength={2000} placeholder="Materials, timing, contact, or instructions…" value={details} onChange={(event) => setDetails(event.target.value)} /></label>
             <label className={`${styles.label} ${styles.addressField}`}>Address <span>{type === "delivery" ? "required for delivery" : "full address when provided"}</span><DeliveryAddressInput value={address} onChange={(value) => { setAddress(value); setSelectedLocation(""); }} required={type === "delivery"} helpId="task-address-help" /></label>
             <label className={`${styles.label} ${styles.typeField}`}>Type<select className={fieldClass} name="type" value={type} onChange={(event) => setType(event.target.value)}><option value="errand">Errand</option><option value="pickup">Pickup</option><option value="sales">Sales visit</option><option value="delivery">Delivery</option></select></label>
-            <PendingSubmitButton className={`${primaryClass} ${styles.addTask}`} disabled={saving || creating} pendingLabel="Adding…">+ Add to Ready</PendingSubmitButton>
+            <PendingSubmitButton className={`${primaryClass} ${styles.addTask}`} disabled={saving || creating} pendingLabel="Adding…">+ Add to inbox</PendingSubmitButton>
           </div>
           <div className={styles.favoritesRow}>
             <h3>Favorite locations</h3>

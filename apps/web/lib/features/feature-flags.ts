@@ -6,6 +6,8 @@ export const FEATURE_KEYS = [
   "apparelOrdering",
   "pricing",
   "deliveryDesk",
+  "jobTracking",
+  "auditReview",
   "ssInventory",
   "printavoFetching",
   "productionSuite",
@@ -22,6 +24,8 @@ export const featureFlags: FeatureFlags = Object.freeze({
   apparelOrdering: apparelOrderingRollout.featureEnabled,
   pricing: true,
   deliveryDesk: process.env.MYTHIC_ENABLE_DELIVERY_DESK !== "false",
+  jobTracking: process.env.MYTHIC_ENABLE_JOB_TRACKING !== "false",
+  auditReview: process.env.MYTHIC_ENABLE_AUDIT_REVIEW !== "false",
   ssInventory: true,
   printavoFetching: true,
   productionSuite: retainedFeaturesEnabled,
@@ -50,6 +54,10 @@ export function canAccessFeatureWithFlags(
     case "pricing":
     case "deliveryDesk":
       return true;
+    case "jobTracking":
+      return profile.role === "staff";
+    case "auditReview":
+      return false;
     case "apparelOrdering":
       return false;
     case "ssInventory":
@@ -69,6 +77,12 @@ export function canAccessFeature(
   return canAccessFeatureWithFlags(profile, feature, featureFlags);
 }
 
+// Saved order import is internal planning work; it doesn't grant vendor-fetch
+// access or expose owner/admin-only raw Printavo payloads.
+export function canImportPrintavoDelivery(profile: FeatureAccessProfile | null | undefined, flags = featureFlags) {
+  return canAccessFeatureWithFlags(profile, "deliveryDesk", flags) && profile?.role !== "customer";
+}
+
 export const dashboardTools = [
   ...migratedTools,
   {
@@ -77,6 +91,20 @@ export const dashboardTools = [
     feature: "deliveryDesk",
     href: "/delivery-planning",
     label: "Delivery Desk",
+    source: "Mythic Press",
+  },
+  {
+    description: "Find delivery jobs, check their current status, and follow their activity.",
+    feature: "jobTracking",
+    href: "/job-tracking",
+    label: "Job Tracking",
+    source: "Mythic Press",
+  },
+  {
+    description: "Review recorded employee and system changes across Mythic tools.",
+    feature: "auditReview",
+    href: "/audit-review",
+    label: "Audit Review",
     source: "Mythic Press",
   },
   {

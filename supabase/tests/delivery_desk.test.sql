@@ -29,7 +29,7 @@ select lives_ok($$
       'fd000000-0000-4000-8000-000000000003', 'fd000000-0000-4000-8000-000000000004']
     loop
       perform set_config('request.jwt.claim.sub', actor, true);
-      if (select count(*) from public.delivery_stops) <> 1 then raise exception 'Active account cannot read shared stops'; end if;
+      if not exists (select 1 from public.delivery_stops where id='fd000000-0000-4000-8000-000000000101') then raise exception 'Active account cannot read shared stops'; end if;
       insert into public.delivery_stops(source_kind, source_id, overview)
         values ('task', actor, 'Account CRUD fixture') returning id into fixture_stop_id;
       update public.delivery_stops set loaded = true where id = fixture_stop_id;

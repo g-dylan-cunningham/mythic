@@ -2,13 +2,13 @@
 
 import { useActionState, useId, useState } from "react";
 import { PendingSubmitButton } from "@/app/components/pending-submit-button";
-import { updateStopAddress } from "./actions";
+import { updateStopAddress, updateDriverStopAddress } from "./actions";
 import { DeliveryAddressInput } from "./delivery-address-input";
 import styles from "./delivery-desk.module.css";
 
-export function StopAddressForm({ stopId, initialAddress, required, printavo }: { stopId: string; initialAddress: string; required: boolean; printavo: boolean }) {
+export function StopAddressForm({ stopId, initialAddress, required, printavo, driver = false }: { stopId: string; initialAddress: string; required: boolean; printavo: boolean; driver?: boolean }) {
   const [address, setAddress] = useState(initialAddress);
-  const [state, action] = useActionState(updateStopAddress, { message: "" });
+  const [state, action] = useActionState(driver ? updateDriverStopAddress : updateStopAddress, { message: "" });
   const helpId = useId();
   return <form action={action} className={styles.editForm} onReset={(event) => event.preventDefault()}>
     <input type="hidden" name="stop_id" value={stopId} />

@@ -2,12 +2,13 @@ import { PendingSubmitButton } from "@/app/components/pending-submit-button";
 import type { DeliveryStop } from "@/lib/delivery/data";
 import { businessDate, hasVerifiedDestination } from "@/lib/delivery/policy";
 import { deliveryAddressError } from "@/lib/delivery/address";
-import { completeTask, scheduleStop, unscheduleStop, updateStop } from "./actions";
+import { scheduleStop, unscheduleStop, updateStop, updateDriverStop } from "./actions";
 import { buttonClass, fieldClass, primaryClass } from "./components";
 import { StopFocusButton, StopFrame } from "./route-workspace";
 import { StopDetailsForm } from "./stop-details-form";
 import { StopAddressForm } from "./stop-address-form";
 import { VerifyAddressButton } from "./verify-address-button";
+import { TaskCompletionForm } from "./task-completion-form";
 import styles from "./delivery-desk.module.css";
 
 function HiddenStop({ id, date, queue }: { id: string; date: string; queue?: string }) {
@@ -46,32 +47,27 @@ export function StopCard({ stop, date, selected = false, attention = false }: { 
   );
 }
 
-export function StopDetails({ stop, date, queue, modal = false }: { stop: DeliveryStop; date: string; queue?: string; modal?: boolean }) {
+export function StopDetails({ stop, date, queue, modal = false, driver = false }: { stop: DeliveryStop; date: string; queue?: string; modal?: boolean; driver?: boolean }) {
   return (
     <>
-      {modal ? <StopEditor stop={stop} date={date} queue={queue} modal /> : null}
+      {modal ? <StopEditor stop={stop} date={date} queue={queue} driver={driver} modal /> : null}
       <details className={styles.stopDetails}>
         <summary>Delivery address</summary>
-        <StopAddressForm stopId={stop.id} initialAddress={stop.address || ""} required={stop.source_kind === "printavo" || stop.stop_type === "delivery"} printavo={stop.source_kind === "printavo"} />
+        <StopAddressForm stopId={stop.id} initialAddress={stop.address || ""} required={stop.source_kind === "printavo" || stop.stop_type === "delivery"} printavo={stop.source_kind === "printavo"} driver={driver} />
       </details>
       {!modal ? <details className={styles.stopDetails}>
         <summary>Loading and stop details</summary>
-        <StopEditor stop={stop} date={date} queue={queue} />
+        <StopEditor stop={stop} date={date} queue={queue} driver={driver} />
       </details> : null}
       {stop.source_kind !== "printavo" ? <details className={styles.stopDetails}>
         <summary>Complete this task</summary>
-        <form action={completeTask} className={styles.editForm}>
-          <HiddenStop id={stop.id} date={date} queue={queue} />
-          <label>Completion notes<textarea className={fieldClass} name="notes" maxLength={2000} /></label>
-          <p>This records completion and removes the task from active routes.</p>
-          <PendingSubmitButton className={primaryClass} pendingLabel="Completing…">Mark complete</PendingSubmitButton>
-        </form>
+        <TaskCompletionForm stopId={stop.id} driver={driver} />
       </details> : null}
     </>
   );
 }
 
-function StopEditor({ stop, date, queue, modal = false }: { stop: DeliveryStop; date: string; queue?: string; modal?: boolean }) {
+function StopEditor({ stop, date, queue, modal = false, driver = false }: { stop: DeliveryStop; date: string; queue?: string; modal?: boolean; driver?: boolean }) {
   if (modal) return <StopDetailsForm stopId={stop.id} date={date} initialValues={{
     type: stop.stop_type, cartons: stop.carton_count === null ? "" : String(stop.carton_count),
     window: stop.time_window || "", contact: stop.contact_name || "", phone: stop.contact_phone || "",
@@ -95,5 +91,5 @@ function StopEditor({ stop, date, queue, modal = false }: { stop: DeliveryStop; 
       <div><PendingSubmitButton className={primaryClass} pendingLabel="Saving…">Save details</PendingSubmitButton></div>
     </div>
   </>;
-  return <form action={updateStop} className={styles.editForm}>{fields}</form>;
+  return <form action={driver ? updateDriverStop : updateStop} className={styles.editForm}>{fields}</form>;
 }

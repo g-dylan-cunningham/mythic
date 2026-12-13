@@ -1,8 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getSupabaseConfig } from "./config";
+import { randomUUID } from "node:crypto";
+import type { ActivitySource } from "@/lib/activity/events";
 
-export const createClient = async () => {
+export const createClient = async (sourceSurface?: ActivitySource) => {
   const cookieStore = await cookies();
   const { publishableKey, url } = getSupabaseConfig();
 
@@ -10,6 +12,9 @@ export const createClient = async () => {
     url,
     publishableKey,
     {
+      // Fixed server-side context accompanies the mutation and its DB-triggered
+      // audit record. Never use source labels to authorize access.
+      ...(sourceSurface ? { global: { headers: { "x-mythic-source": sourceSurface, "x-mythic-action-id": randomUUID() } } } : {}),
       cookies: {
         getAll() {
           return cookieStore.getAll();

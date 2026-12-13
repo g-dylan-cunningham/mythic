@@ -26,7 +26,7 @@ export type LocationActionState = {
   removedId?: string;
 };
 
-export type TaskActionState = { message: string; error?: boolean };
+export type TaskActionState = { message: string; error?: boolean; updatedAt?: string };
 
 // A changed address invalidates all metrics and identifiers for its old location.
 // Saving address text alone must never manufacture a verified zone or quote.

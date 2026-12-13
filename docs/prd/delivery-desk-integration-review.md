@@ -784,3 +784,67 @@ Provider references:
 [Routes field-mask defaults](https://developers.google.com/maps/documentation/routes/choose_fields-rm),
 [Maps Static locations and limits](https://developers.google.com/maps/documentation/maps-static/start),
 [Geocoding response matching](https://developers.google.com/maps/documentation/geocoding/requests-geocoding).
+
+### Week/day planner and multiple departures — December 9, 2026
+
+The user approved the planning concepts and selected Week overview, then asked
+for real-time driver updates to remain a later requirement. This increment
+implements Week overview and Daily dispatch, a separate unscheduled inbox,
+Needs attention, named departures on the same date, driver/handoff notes,
+individual and atomic bulk rescheduling with undo, whole-run day/departure
+editing, and a run-specific map and driver checklist. Date navigation does not
+change assignments. Driver refresh is manual; saving one's own changes updates
+that screen through the normal Server Action response.
+
+Persistence reuses `delivery_routes` and `delivery_stops`: the additional
+`20261209143648_delivery_multiple_runs.sql` migration removes date uniqueness,
+adds a run name/departure time and date/time index, and keeps existing IDs and
+assignments. Mutations address a run ID, never an ambiguous date. Bulk moves
+validate optimistic versions and commit all assignments together; moving to
+another run or moving a run to a new day clears loading checks. Completed jobs
+keep their assignments, and runs containing proofs keep their historical day.
+Empty-run deletion is blocked by existing job foreign keys.
+
+History now has server-side search, Tulsa-date filters, and pagination, plus
+private signed proof viewing. Recent schedule changes reuse the existing audit
+trail with a narrow, active-account reader, and assignment entries snapshot run
+labels so later edits do not rewrite the timeline. Existing owner/admin access
+to general audit records is unchanged. No new domain tables or external
+notifications are introduced.
+
+Validation includes 88 application tests and 53 rollback-only database checks,
+TypeScript, targeted lint, and a production build. A local staff browser run
+confirmed two runs on one date, inbox/run separation, individual/bulk moves,
+undo, loading resets, whole-run date changes preserving IDs, run-specific map
+rendering, a driver's chosen-run isolation, completion without leaving the
+checklist, searchable history, the schedule timeline, completed-run protection,
+a 390px layout without horizontal overflow, and no runtime exceptions. The
+Google key remained absent from browser HTML and request URLs.
+
+#### Saved for later: real-time driver behavior
+
+Do not add subscriptions, automatic polling, live-location tracking, or plan
+pushes in this UI increment. The later requirement should define authenticated
+subscriptions per run, visible plan revisions and driver acknowledgement,
+reconnect/offline behavior, and conflicts with work already in progress. Actual
+departure/return state must be defined before automated changes to an on-road
+run. The current checklist uses manual refresh and existing saved data.
+
+Historical import and final source reconciliation, photo/signature capture,
+failed-attempt history, actual departure/return tracking, manual stop ordering,
+and genuine route totals/optimization remain subsequent work. No hosted
+migration, source-data import, notification, or automatic reordering is part of
+this UI implementation.
+
+
+## December 10: shared activity foundation and separate review experiences
+
+The user clarified that delivery planning/driver execution, staff job-status
+lookup, and personnel auditing are distinct experiences. The implementation adds
+separate Job Tracking and owner/admin Audit Review tools over the existing
+`audit_logs` table. No new domain tables or historical backfill are introduced.
+See the December 10 section of `delivery-desk-setup.md` for event coverage,
+source/domain semantics, permissions, migration instructions, and future task
+integration. Retained task management and its existing operational event writer
+remain disabled and unchanged; a private normalization/deduplication adapter and
+focused comments prepare for a later integration.

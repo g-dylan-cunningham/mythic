@@ -308,3 +308,200 @@
   .handoffForm { grid-template-columns: 1fr; }
   .panel { padding: 19px; }
 }
+
+/* Planning: five consecutive days, each containing its own named departures. */
+.planningHeading { display:flex; align-items:center; justify-content:space-between; gap:20px; }
+.planningHeading > div { min-width:0; }
+.planningHeading > button { flex-shrink:0; }
+.planningToolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+.viewSwitch { display:flex; gap:4px; padding:4px; border:1px solid var(--desk-line); border-radius:7px; background:#fff; }
+.viewSwitch a { border-radius:4px; padding:8px 13px; font-size:12px; font-weight:650; }
+.viewSwitch a[aria-current] { background:#fff1dc; color:#885b23; }
+.planningDateForm { display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px; }
+.planningDateForm label { display:grid; gap:5px; font-size:11px; color:var(--desk-muted); }
+.planningDateForm input { border:1px solid var(--desk-line); border-radius:5px; background:#fff; padding:8px 10px; font-size:13px; color:var(--desk-ink); }
+.planningSelection { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; font-size:12px; }
+.planningSelection time { font-weight:650; }
+.planningSelection p > span { color:var(--desk-muted); }
+.dayNavigation { display:grid; grid-template-columns:86px minmax(0,1fr) 86px; gap:8px; }
+.dayControls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.dayStrip { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; }
+.dayNavigation a { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-height:58px; border:1px solid var(--desk-line); border-radius:5px; background:#fff; padding:10px 5px; text-align:center; font-size:12px; }
+.dayNavigation a:hover { border-color:#d99a47; }
+.dayNavigation a:focus-visible, .planningSelection a:focus-visible { outline:3px solid #336d9e; outline-offset:3px; }
+.dayStrip strong { font-weight:650; }
+.dayStrip span { font-size:11px; color:var(--desk-muted); }
+.dayStrip a[aria-current] { border-color:#d99a47; background:#fff6e7; }
+.dayStrip .dayToday { display:inline-block; margin-right:5px; border-radius:3px; padding:1px 4px; background:#e7f3ea; color:#34734f; font-size:10px; font-weight:650; }
+.dayNavigation .dayChevron { min-height:44px; padding:8px; }
+.weekPlanner { display:grid; gap:22px; }
+.dayPlanner { display:grid; grid-template-columns:minmax(280px,.7fr) minmax(0,1.5fr); gap:20px; align-items:start; }
+.inboxPanel { min-width:0; border:1px solid var(--desk-line); border-radius:7px; background:#fff; overflow:hidden; }
+.plannerPanelHeading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:17px 20px; border-bottom:1px solid var(--desk-line); }
+.plannerPanelHeading h2 { font-size:16px; font-weight:750; }
+.plannerPanelHeading > span { font-size:12px; color:var(--desk-muted); }
+.weekPlanner .inboxJobs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.plannerJob { display:grid; grid-template-columns:18px minmax(0,1fr); gap:13px; padding:18px; border-bottom:1px solid #e5e5e0; background:#fff; }
+.jobSelect { width:17px; height:17px; margin-top:3px; accent-color:var(--desk-red); }
+.plannerJobBody { min-width:0; }
+.plannerJobHeading { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.plannerJobHeading h4 { font-size:14px; font-weight:750; overflow-wrap:anywhere; }
+.plannerJobHeading > span { font-size:11px; }
+.plannerAddress { margin-top:6px; color:#626d75; font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.plannerJobMeta { display:flex; flex-wrap:wrap; gap:7px 11px; align-items:center; margin-top:9px; font-size:11px; color:#68757b; }
+.plannerJobMeta > span:not(.zoneBadge) { text-transform:capitalize; }
+.plannerNote { margin-top:8px; color:#626d75; font-size:12px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+.plannerJobActions { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; margin-top:12px; }
+.textAction { padding:5px 0; color:#ba402e; font-size:12px; font-weight:650; }
+.textAction:hover, .quietAction:hover { text-decoration:underline; }
+.textAction:disabled { cursor:wait; opacity:.5; }
+.quietAction { padding:5px 0; color:#657078; font-size:11px; font-weight:650; }
+.inlineLoaded { display:flex; gap:7px; align-items:center; font-size:12px; color:#36785a; }
+.inlineLoaded input { width:16px; height:16px; accent-color:#38805b; }
+.attentionPanel { border-top:1px solid var(--desk-line); background:#fff6e8; }
+.attentionPanel > summary { display:flex; justify-content:space-between; padding:14px 20px; cursor:pointer; font-size:13px; font-weight:700; }
+.attentionPanel .plannerJob { background:#fffaf0; }
+.warningText { font-size:11px; line-height:1.6; color:#975321; margin-top:7px; }
+.scheduledDays { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; align-items:start; }
+.dayPlanner .scheduledDays { grid-template-columns:1fr; }
+.plannerDay { min-width:0; }
+.plannerDayHeading { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; align-items:center; margin-bottom:12px; }
+.plannerDay[data-selected] .plannerDayHeading { box-shadow:0 2px #d99a47; }
+.plannerDayHeading h2 { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:16px; font-weight:750; }
+.plannerDayHeading h2 span { border-radius:4px; background:#e7f3ea; padding:3px 6px; color:#34734f; font-size:10px; }
+.runCard { overflow:hidden; margin-bottom:12px; border:1px solid var(--desk-line); border-radius:7px; background:#fff; }
+.runCard[open] { border-color:#dd8b60; }
+.runCardSummary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:17px; cursor:pointer; list-style:none; }
+.runCardSummary::-webkit-details-marker { display:none; }
+.runCardSummary h3 { font-size:15px; font-weight:750; overflow-wrap:anywhere; }
+.runCardSummary p { margin-top:5px; color:var(--desk-muted); font-size:11px; line-height:1.5; }
+.runChevron { font-size:22px; color:#77817f; }
+.runCard[open] .runChevron { transform:rotate(180deg); }
+.runCardMeta { display:flex; flex-wrap:wrap; gap:8px 13px; border-top:1px solid var(--desk-line); background:#f8f7f2; padding:12px 17px; font-size:11px; color:var(--desk-muted); }
+.runCardTools { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:6px 17px; border-bottom:1px solid var(--desk-line); background:#f8f7f2; }
+.runCardFooter { display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; align-items:center; padding:13px 17px; }
+.doneBadge { color:#347b56; font-weight:700; }
+.emptyPlanner { padding:22px 18px; color:var(--desk-muted); font-size:12px; line-height:1.7; }
+.emptyRunDay { padding:25px 18px; border:1px dashed #cecec6; border-radius:7px; color:var(--desk-muted); font-size:12px; }
+.plannerNotice, .selectionBar { display:flex; flex-wrap:wrap; align-items:center; gap:12px; border:1px solid #d3dfd1; border-radius:6px; padding:12px 16px; background:#f4faf0; color:#356344; font-size:13px; }
+.selectionBar { background:#fff4df; color:#745422; border-color:#ead2a4; }
+.plannerDialog { width:min(620px,calc(100vw - 28px)); max-height:90vh; margin:auto; border:1px solid #cfd3cf; border-radius:9px; padding:0; background:#fbfaf7; color:var(--desk-ink); box-shadow:0 24px 70px #17202755; }
+.plannerDialog::backdrop { background:#2530388c; backdrop-filter:blur(3px); }
+.plannerDialogHeader { display:flex; gap:16px; align-items:center; justify-content:space-between; border-bottom:3px solid var(--desk-red); background:#293036; padding:21px 24px; color:#fff; }
+.plannerDialogHeader .eyebrow { color:#bfc5c9; }
+.plannerDialogHeader h2 { margin-top:4px; font-family:Georgia,serif; font-size:25px; font-weight:700; }
+.plannerDialogHeader button { color:#fff; }
+.runEditor { display:grid; gap:17px; padding:24px; }
+.runEditor label { display:grid; gap:7px; font-size:12px; font-weight:650; color:#657078; }
+.runEditorGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; }
+.runEditor .field { min-width:0; width:100%; font-size:14px; }
+.dialogActions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:10px; border-top:1px solid var(--desk-line); padding-top:18px; }
+.plannerHelp { color:#727b80; font-size:12px; line-height:1.7; }
+.dateShortcuts { display:flex; flex-wrap:wrap; gap:8px; }
+.taskIntake { border:1px solid var(--desk-line); border-radius:7px; background:#fff; }
+.taskIntake > summary { padding:17px 20px; cursor:pointer; font-size:14px; font-weight:650; color:#a84230; }
+.taskIntake .composer { border:0; border-top:1px solid var(--desk-line); border-radius:0; }
+.mapDialog { width:min(1000px,calc(100vw - 28px)); }
+.runMap { padding:0 0 15px; background:#fff; }
+.runMapSurface { position:relative; min-height:420px; background:#eeeee6; }
+.runMap > p { padding:12px 18px 0; }
+.driverRuns { display:flex; flex-wrap:wrap; gap:10px; }
+.driverRuns a { display:grid; gap:5px; border:1px solid var(--desk-line); border-radius:6px; background:#fff; padding:12px 16px; font-size:13px; }
+.driverRuns a span { font-size:11px; color:var(--desk-muted); }
+.driverRuns a[aria-current] { border-color:#d6865a; background:#fff5e9; }
+.driverManifest { max-width:820px; width:100%; margin:0 auto; border:1px solid var(--desk-line); border-radius:8px; background:#fff; overflow:hidden; }
+.driverManifestHeader { display:flex; flex-wrap:wrap; gap:18px; align-items:center; justify-content:space-between; padding:24px; background:#293036; color:#fff; }
+.driverManifestHeader h2 { margin:5px 0 10px; font-family:Georgia,serif; font-size:27px; font-weight:700; }
+.driverManifestHeader p { font-size:12px; line-height:1.8; color:#c4cccd; }
+.driverHandoffNote { padding:17px 24px; border-bottom:1px solid var(--desk-line); background:#fff6e8; font-size:13px; white-space:pre-wrap; }
+.driverJob { padding:24px; border-bottom:1px solid var(--desk-line); }
+.driverJob > p { font-size:13px; line-height:1.7; margin-top:9px; overflow-wrap:anywhere; }
+.driverJobTitle { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+.driverJobTitle > span:first-child { display:flex; align-items:center; justify-content:center; width:27px; height:27px; border-radius:50%; background:#eff0e9; color:#69746c; font-size:12px; }
+.driverJobTitle h3 { font-size:17px; font-weight:700; }
+.driverInstructions { border-left:3px solid #e6aa4f; padding:10px 13px; background:#faf7ee; white-space:pre-wrap; }
+.historyFilters { display:grid; grid-template-columns:minmax(180px,1fr) 160px 160px auto; gap:12px; align-items:end; padding:20px; border:1px solid var(--desk-line); border-radius:7px; background:#fff; }
+.historyFilters label { display:grid; gap:6px; font-size:12px; color:var(--desk-muted); }
+.historyFilters input { width:100%; min-width:0; border:1px solid var(--desk-line); border-radius:5px; padding:10px; font-size:13px; color:var(--desk-ink); }
+.historyRecords { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.historyRecord { min-width:0; border:1px solid var(--desk-line); border-radius:7px; background:#fff; padding:20px; }
+.historyRecord h2 { font-size:16px; font-weight:750; }
+.historyRecord p { margin-top:7px; font-size:12px; line-height:1.7; color:var(--desk-muted); overflow-wrap:anywhere; }
+.historyRecord time { display:block; margin-top:5px; font-size:11px; color:var(--desk-muted); }
+.pagination { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; align-items:center; font-size:12px; }
+.scheduleChanges { border:1px solid var(--desk-line); border-radius:7px; background:#fff; }
+.scheduleChanges > summary { padding:18px; cursor:pointer; font-size:14px; font-weight:700; }
+.scheduleChanges article { border-top:1px solid var(--desk-line); padding:14px 18px; font-size:12px; line-height:1.7; }
+.scheduleChanges article p { color:var(--desk-muted); }
+@media (max-width:1150px) { .scheduledDays { grid-template-columns:repeat(2,minmax(0,1fr)); } .dayPlanner { grid-template-columns:minmax(260px,.8fr) minmax(0,1.2fr); } }
+@media (max-width:760px) {
+  .deskNav { align-items:flex-start; flex-direction:column; }
+  .planningHeading { align-items:flex-start; flex-wrap:wrap; }
+  .planningHeading > button { width:100%; }
+  .dayNavigation { grid-template-columns:36px minmax(0,1fr) 36px; gap:5px; }
+  .dayControls { grid-template-columns:1fr; gap:4px; }
+  .dayStrip { gap:3px; }
+  .dayStrip a { padding:8px 2px; font-size:10px; }
+  .dayStrip span { font-size:10px; }
+  .weekPlanner .inboxJobs, .scheduledDays, .dayPlanner, .dayPlanner .scheduledDays { grid-template-columns:1fr; }
+  .runEditorGrid { grid-template-columns:1fr; }
+  .runEditor { padding:20px 17px; }
+  .plannerDialogHeader { padding:19px 17px; }
+  .plannerJob { padding:17px 14px; }
+  .plannerJobActions { gap:10px 15px; }
+  .textAction, .quietAction { min-height:32px; }
+  .planningToolbar { align-items:flex-start; }
+  .viewSwitch { width:100%; }
+  .viewSwitch a { flex:1; text-align:center; }
+  .historyFilters { grid-template-columns:repeat(2,minmax(0,1fr)); padding:16px; }
+  .historyFilters label:first-child { grid-column:span 2; }
+  .historyFilters button { grid-column:span 2; }
+  .historyRecords { grid-template-columns:1fr; }
+  .driverManifestHeader, .driverJob { padding:19px 16px; }
+  .runMapSurface { min-height:300px; }
+}
+.headingActions { display:flex; flex-wrap:wrap; flex-shrink:0; gap:10px; }
+.plannerJobActions > .deleteButton { padding:5px 0; font-size:11px; font-weight:650; }
+.taskIntake { scroll-margin-top:100px; }
+.printavoIntake { padding:24px; }
+.printavoHeading { display:flex; align-items:start; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.printavoHeading h2 { margin:5px 0; font-family:Georgia,serif; font-size:25px; font-weight:700; }
+.printavoHeading p:last-child { font-size:12px; color:var(--desk-muted); line-height:1.6; }
+.savedDataBadge { border-radius:4px; border:1px solid #e6d2ae; background:#fff6e7; padding:6px 9px; color:#8a632b; font-size:11px; font-weight:650; }
+.printavoFilters { display:flex; flex-wrap:wrap; align-items:center; gap:16px; margin:20px 0; }
+.printavoFilters > label:first-child { flex:1; min-width:200px; font-size:12px; font-weight:650; }
+.printavoReadyFilter { display:flex; gap:8px; align-items:center; font-size:12px; }
+.printavoReadyFilter input { accent-color:var(--desk-red); }
+.printavoWorkspace { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:24px; align-items:start; }
+.printavoOrderList { display:grid; gap:9px; max-height:650px; overflow-y:auto; padding:3px; }
+.printavoOrder { display:grid; gap:7px; padding:15px; text-align:left; border:1px solid var(--desk-line); border-radius:6px; background:#fff; cursor:pointer; }
+.printavoOrder[aria-pressed=true] { border-color:#d99a47; background:#fff6e7; }
+.printavoOrder:focus-visible { outline:3px solid #336d9e; outline-offset:2px; }
+.printavoOrder strong { font-size:13px; overflow-wrap:anywhere; }
+.printavoOrder span { font-size:12px; line-height:1.5; color:var(--desk-muted); overflow-wrap:anywhere; }
+.printavoDraft { min-width:0; border:1px solid var(--desk-line); border-radius:6px; background:#faf9f5; }
+.printavoDeliveryForm { display:grid; gap:14px; padding:20px; }
+.printavoDeliveryForm h3 { font-size:17px; font-weight:750; }
+.printavoDeliveryForm label { font-size:12px; font-weight:650; }
+.printavoDeliveryForm button { justify-self:start; }
+@media(max-width:760px) { .printavoIntake { padding:18px 14px; } .printavoWorkspace { grid-template-columns:1fr; } .printavoOrderList { max-height:360px; } }
+@media (max-width:760px) { .headingActions { width:100%; } .headingActions button { flex:1; } }
+
+/* Run edits stay in the card header, including while the manifest is collapsed. */
+.runSummaryBody { min-width:0; flex:1; }
+.inlineRunField { display:inline-block; max-width:100%; vertical-align:middle; }
+.inlineRunButton { display:inline-flex; align-items:center; gap:8px; max-width:100%; border:0; border-radius:3px; background:transparent; padding:2px 0; font:inherit; font-weight:inherit; color:inherit; text-align:left; overflow-wrap:anywhere; cursor:pointer; }
+.inlineRunButton:hover { color:var(--desk-red); text-decoration:underline; text-underline-offset:3px; }
+.inlineRunButton:focus-visible,.inlineRunInput:focus-visible,.inlineRunSave:focus-visible,.inlineRunCancel:focus-visible,.estimateRetry:focus-visible { outline:2px solid #2e84aa; outline-offset:3px; }
+.inlineRunPencil { flex-shrink:0; font-size:13px; color:#87908f; font-weight:400; }
+.inlineRunEditor { display:flex; flex-wrap:wrap; align-items:center; gap:7px; max-width:100%; padding:2px 0; }
+.inlineRunInput { min-width:100px; width:230px; max-width:100%; flex:1 1 150px; border:1px solid #c9cec9; border-radius:4px; background:white; padding:7px 9px; font:inherit; font-size:13px; font-weight:500; color:var(--desk-ink); }
+.inlineRunSave,.inlineRunCancel { border:1px solid var(--desk-line); border-radius:4px; padding:6px 9px; font-size:11px; font-weight:700; cursor:pointer; }
+.inlineRunSave { border-color:#df4935; background:#e64633; color:#fff; }
+.inlineRunCancel { background:white; color:var(--desk-muted); }
+.inlineRunSave:disabled,.inlineRunCancel:disabled,.inlineRunInput:disabled { opacity:.6; cursor:wait; }
+.inlineRunError { flex-basis:100%; color:#ae3929; font-size:11px; font-weight:500; line-height:1.5; }
+.runDriverLine { margin-top:8px; color:var(--desk-muted); font-size:12px; font-weight:550; }
+.runCardSummary .runDrivingLine { margin-top:6px; color:#426558; font-size:12px; font-weight:650; }
+.googleAttribution { margin-left:4px; color:#7c8782; font-size:9px; font-weight:500; white-space:nowrap; }
+.estimateRetry { border:0; background:transparent; padding:2px 3px; color:var(--desk-red); text-decoration:underline; font:inherit; font-size:11px; cursor:pointer; }

@@ -131,3 +131,27 @@ test("a place ID or zone alone does not establish complete delivery verification
   assert.equal(hasVerifiedDestination({ place_id: "place", zone: "A" }), false);
   assert.equal(hasVerifiedDestination({ place_id: "place", zone: "A", round_trip_miles: 2, round_trip_minutes: 8, address_error: "Lookup failed" }), false);
 });
+
+test("run estimate follows all stops and returns to HQ without doubling the total or optimizing", async () => {
+  const client = createDeliveryMapsClient(key, async (url, options) => {
+    assert.equal(new URL(url).pathname, "/directions/v2:computeRoutes");
+    const body = JSON.parse(options.body);
+    assert.deepEqual(body.origin, { address: HEADQUARTERS });
+    assert.deepEqual(body.destination, { address: HEADQUARTERS });
+    assert.deepEqual(body.intermediates, [{ placeId: "first-stop" }, { placeId: "second-stop" }]);
+    assert.equal(body.routingPreference, "TRAFFIC_UNAWARE");
+    assert.equal(body.optimizeWaypointOrder, false);
+    assert.equal(options.headers["X-Goog-Api-Key"], key);
+    return Response.json({ routes: [{ distanceMeters: 16093.44, duration: "1501s" }] });
+  });
+  assert.deepEqual(await client.estimateRun(["first-stop", "second-stop"]), { minutes: 26, miles: 10 });
+});
+test("invalid run destinations never reach Google and provider errors never reveal credentials", async () => {
+  let calls = 0;
+  const client = createDeliveryMapsClient(key, async () => { calls++; throw Error(`vendor-url?key=${key}`); });
+  await assert.rejects(client.estimateRun([]), DeliveryMapsError);
+  await assert.rejects(client.estimateRun(Array(26).fill("place")), DeliveryMapsError);
+  await assert.rejects(client.estimateRun(["bad|place"]), DeliveryMapsError);
+  assert.equal(calls, 0);
+  await assert.rejects(client.estimateRun(["place"]), error => error instanceof DeliveryMapsError && !error.message.includes(key));
+});
