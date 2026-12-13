@@ -502,8 +502,8 @@ Mythic action is already instrumented.
 
 Job search includes unfinished, completed, and archived jobs. Status is derived
 from current operational records, while the timeline explains changes. Searches
-are literal, paginated, and bounded. Activity timestamps/date filters use Phoenix
-time; run dates/departure times retain Tulsa business time. Existing private proof
+are literal, paginated, and bounded. Activity timestamps/date filters use Tulsa
+time, consistent with run dates/departure times. Existing private proof
 images retain their authenticated, short-lived signed-link workflow.
 
 Future task integration: `production_job_events` remains the retained workflow's
@@ -601,3 +601,36 @@ creation into the inbox, scheduling into a run, Job Tracking/audit association,
 duplicate Server Action replay preserving local changes, mobile layout, and
 customer denial. All temporary snapshots, jobs, runs, audit rows, and users were
 removed after the browser check.
+
+### Job activity presentation — December 13, 2026
+
+Job Tracking and the shared Audit Review timeline group event records by Tulsa
+calendar day (Today, Yesterday, or a dated weekday). Each record prominently shows
+its local clock time with CST/CDT, recorded actor, Person/Automated/Integration
+classification, and source. Exact timestamps, including seconds, are available on
+hover. Automatic effects retain their initiating employee when recorded; missing
+actor/source data is not invented. Business summaries explain the action, while
+field diffs remain collapsed with readable names and distance/time units.
+
+Only adjacent events with the same explicit action-group ID on the same day share
+a card. Every underlying record retains its own time, actor, details, and audit
+reference. Grouping does not merge unrelated nearby edits, alter audit data, or
+change the 25-event pagination; groups may continue across pages.
+
+Printavo-linked jobs also show saved order status, due date, salesperson, and last
+fetch time from the existing restricted saved-order projection. This card is
+explicitly a snapshot, separate from current delivery progress. Missing snapshots
+or lookup failures leave the delivery timeline available. It performs no live
+Printavo call and adds no invoice-wide event aggregation or production task
+activation. No new tables or migrations are required.
+
+Job Tracking list/detail and Audit Review use Tulsa time throughout; Audit Review
+converts date-filter boundaries with `tulsaMidnight`, including 23/25-hour daylight
+saving days. Existing delivery planning and completion screens already use Tulsa.
+
+Validation: 113 application tests, scoped lint, TypeScript, and both default and
+retained-feature production builds passed. Disposable local browser fixtures
+verified person/system attribution, action/day grouping, collapsed details,
+CST clock labels, snapshot context and missing-snapshot fallback, 320/390px mobile
+layouts, retained staff denial of Audit Review, and date filtering around Tulsa
+midnight. Temporary invoice/job/run/audit/user fixtures were removed afterward.

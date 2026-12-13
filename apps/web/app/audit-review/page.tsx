@@ -7,7 +7,7 @@ import { createClient } from "@/utils/supabase/server";
 import { getAuditReview } from "@/lib/activity/data";
 import { ACTIVITY_DOMAINS, ACTIVITY_SOURCES, searchPage, words } from "@/lib/activity/events";
 import { isDate } from "@/lib/delivery/policy";
-import { shiftDate } from "@/lib/delivery/planning";
+import { shiftDate, tulsaMidnight } from "@/lib/delivery/planning";
 import { ActivityTimeline } from "../job-tracking/activity-timeline";
 import styles from "../job-tracking/tracking.module.css";
 export const metadata = { title: "Audit Review · Mythic", robots: { index: false, follow: false } };
@@ -26,12 +26,12 @@ export default async function AuditReview({ searchParams }: { searchParams: Prom
   const page = searchPage(params.page);
   const client = await createClient();
   const [result, people] = await Promise.all([
-    invalidRange ? Promise.resolve(null) : getAuditReview(client, { q, actor, domain, source, from: from ? `${from}T00:00:00-07:00` : null, to: to ? `${shiftDate(to, 1)}T00:00:00-07:00` : null, page }),
+    invalidRange ? Promise.resolve(null) : getAuditReview(client, { q, actor, domain, source, from: from ? tulsaMidnight(from) : null, to: to ? tulsaMidnight(shiftDate(to, 1)) : null, page }),
     client.from("profiles").select("id,full_name,is_active").in("role", ["owner", "admin", "staff"]).order("full_name"),
   ]);
   const pageUrl = (value: number) => `/audit-review?${new URLSearchParams({ q, actor, domain, source, from, to, page: String(value) })}`;
   return <main className={styles.shell}><div className={styles.container}>
-    <header className={styles.header}><div><p className={styles.eyebrow}>Mythic / Owner & admin</p><h1>Audit Review</h1><p className={styles.muted}>Review recorded changes by employee, business area, and source. This view covers instrumented actions; delivery has detailed events from this upgrade forward.</p><p className={styles.muted}>Task-management integration and team activity summaries are planned. Times and date filters use Phoenix time.</p></div><Link className={styles.button} href="/job-tracking">Find a job →</Link></header>
+    <header className={styles.header}><div><p className={styles.eyebrow}>Mythic / Owner & admin</p><h1>Audit Review</h1><p className={styles.muted}>Review recorded changes by employee, business area, and source. This view covers instrumented actions; delivery has detailed events from this upgrade forward.</p><p className={styles.muted}>Task-management integration and team activity summaries are planned. Times and date filters use Tulsa time.</p></div><Link className={styles.button} href="/job-tracking">Find a job →</Link></header>
     <form className={`${styles.filters} ${styles.auditFilters}`}>
       <label>Search activity<input type="search" name="q" maxLength={150} defaultValue={q} placeholder="Job, action, employee, or record ID" /></label>
       <label>Employee<select name="actor" defaultValue={actor}><option value="">All actors, including system</option>{people.data?.map(person => <option key={person.id} value={person.id}>{person.full_name || "Unnamed employee"}{!person.is_active ? " (inactive)" : ""}</option>)}</select></label>
@@ -44,6 +44,7 @@ export default async function AuditReview({ searchParams }: { searchParams: Prom
     {invalidRange ? <p role="alert" className={styles.notice}>Choose a start date on or before the end date.</p> : !result ? <p role="alert" className={styles.notice}>Audit activity could not be loaded. Check this environment’s audit migration, then refresh.</p> : <>
       <p className={styles.count}>{result.count} matching event records · Page {page}. Related effects share an action group; event counts do not measure time worked.</p>
       {result.events.length ? <ActivityTimeline events={result.events} audit /> : <p className={styles.empty}>No recorded events match these filters.</p>}
+      {result.count > 25 ? <p className={styles.activityScope}>Related events are grouped within each page; an action may continue on another page.</p> : null}
       <nav className={styles.pagination} aria-label="Audit activity pages">{page > 1 ? <Link className={styles.button} href={pageUrl(page - 1)}>← Newer activity</Link> : <span />}{page * 25 < result.count ? <Link className={styles.button} href={pageUrl(page + 1)}>Older activity →</Link> : null}</nav>
     </>}
   </div></main>;

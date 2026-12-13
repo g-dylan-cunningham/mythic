@@ -1,20 +1,32 @@
 import Link from "next/link";
-import { activityTime, displayValue, eventActor, eventLabel, words, type ActivityEvent } from "@/lib/activity/events";
+import { activityClock, activityDate, activityDayLabel, activityExactTime, activityField, activitySource, activityValue, actorKind, eventActor, eventLabel, eventSummary, groupActivity, type ActivityEvent } from "@/lib/activity/events";
 import styles from "./tracking.module.css";
 
 const hiddenFields = new Set(["place_id", "route_id", "driver_profile_id", "salesperson_profile_id"]);
-export function ActivityTimeline({ events, audit = false }: { events: ActivityEvent[]; audit?: boolean }) {
-  return <ol className={styles.timeline}>{events.map(event => {
-    const changes = Object.entries(event.metadata.changes || {}).filter(([field]) => !hiddenFields.has(field));
-    return <li key={event.id} className={styles.event}>
-      <h3>{eventLabel(event.action)}</h3>
-      {(audit || event.action.startsWith("delivery.run_")) && event.metadata.label ? <p><strong>{event.metadata.label}</strong>{event.metadata.job_id ? <> · <Link className={styles.link} href={`/job-tracking/${event.metadata.job_id}`}>Open job</Link></> : null}</p> : null}
-      <p className={styles.muted}>{eventActor(event)} · <time dateTime={event.created_at}>{activityTime(event.created_at)}</time>{event.metadata.initiator_name ? ` · Initiated by ${event.metadata.initiator_name}` : ""}</p>
-      {event.metadata.previous_run_label !== event.metadata.next_run_label ? <p>{event.metadata.previous_run_label || "Unscheduled"} → {event.metadata.next_run_label || "Unscheduled"}</p> : null}
-      {event.metadata.reason ? <p>{event.metadata.reason}</p> : null}
-      <div className={styles.source}><span>{event.source_surface === "unknown" ? "Source not recorded" : words(event.source_surface)}</span>{audit ? <><span>{event.domain || "Legacy / unclassified"}</span>{event.related_domains.map(domain => <span key={domain}>{domain}</span>)}<span>{event.actor_type}</span></> : null}</div>
-      {changes.length ? <details><summary>View {changes.length === 1 ? "change" : `${changes.length} changes`}</summary><dl className={styles.changes}>{changes.map(([field, change]) => <div key={field} className={styles.change}><dt>{words(field)}</dt><dd>{displayValue(change.before)} → {displayValue(change.after)}</dd></div>)}</dl></details> : null}
-      {audit && event.group_id ? <details><summary>Action group</summary><p className={styles.muted}>{event.group_id}</p><p className={styles.muted}>Related effects share this ID. A group can affect several jobs.</p></details> : null}
-    </li>;
-  })}</ol>;
+function ActivityRecord({ event, audit }: { event: ActivityEvent; audit: boolean }) {
+  const changes = Object.entries(event.metadata.changes || {}).filter(([field]) => !hiddenFields.has(field));
+  const summary = eventSummary(event);
+  return <article className={styles.activityRecord}>
+    <header className={styles.eventHeader}>
+      <time className={styles.eventTime} dateTime={event.created_at} title={`${activityExactTime(event.created_at)} · Tulsa time`} aria-label={activityExactTime(event.created_at)}>{activityClock(event.created_at)}</time>
+      <div className={styles.eventIdentity}><strong>{eventActor(event)}</strong><span className={styles.actorBadge} data-kind={event.actor_type}>{actorKind(event)}</span>{event.metadata.initiator_name ? <span className={styles.initiator}>Initiated by {event.metadata.initiator_name}</span> : null}</div>
+    </header>
+    <h3>{eventLabel(event.action)}</h3>
+    {summary ? <p className={styles.eventSummary}>{summary}</p> : null}
+    {(audit || event.action.startsWith("delivery.run_")) && event.metadata.label ? <p><strong>{event.metadata.label}</strong>{event.metadata.job_id ? <> · <Link className={styles.link} href={`/job-tracking/${event.metadata.job_id}`}>Open job</Link></> : null}</p> : null}
+    {event.metadata.reason ? <p className={styles.eventReason}>{event.metadata.reason}</p> : null}
+    <div className={styles.source}><span>{activitySource(event.source_surface)}</span>{audit ? <><span>{event.domain || "Legacy / unclassified"}</span>{event.related_domains.map(domain => <span key={domain}>{domain}</span>)}</> : null}</div>
+    {changes.length ? <details><summary>View {changes.length === 1 ? "change" : `${changes.length} changes`}</summary><dl className={styles.changes}>{changes.map(([field, change]) => <div key={field} className={styles.change}><dt>{activityField(field)}</dt><dd><span className={styles.previousValue}>{activityValue(field, change.before)}</span><span className={styles.changeArrow} aria-label="changed to"> → </span>{activityValue(field, change.after)}</dd></div>)}</dl></details> : null}
+    {audit && event.group_id ? <details><summary>Action reference</summary><p className={styles.muted}>{event.group_id}</p></details> : null}
+  </article>;
+}
+
+export function ActivityTimeline({ events, audit = false, now = new Date() }: { events: ActivityEvent[]; audit?: boolean; now?: Date }) {
+  return <div className={styles.activityDays}>{groupActivity(events).map(day => <section key={day.date} className={styles.activityDay} aria-label={`Activity on ${activityDate(day.date)}`}>
+    <h3 className={styles.dayHeading}><span>{activityDayLabel(day.date, now)}</span><time dateTime={day.date}>{activityDate(day.date)}</time></h3>
+    <ol className={styles.timeline}>{day.groups.map(group => <li key={group.key} className={styles.event}>
+      {group.events.length > 1 ? <p className={styles.actionGroupLabel}>{group.events.length} related events · Same action</p> : null}
+      {group.events.map(event => <ActivityRecord key={event.id} event={event} audit={audit} />)}
+    </li>)}</ol>
+  </section>)}</div>;
 }
