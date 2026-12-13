@@ -14,6 +14,8 @@
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
     "supabase:status": "supabase status",
+    "supabase:backup": "node scripts/backup-supabase.mjs",
+    "supabase:test:backup": "node --test scripts/backup-supabase.test.mjs",
     "supabase:reset": "supabase db reset",
     "supabase:migrate:local": "supabase migration up --local",
     "supabase:migrate:delivery:local": "node scripts/apply-delivery-desk-local.mjs",

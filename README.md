@@ -87,6 +87,46 @@ npm run supabase:reset
 npm run supabase:types
 ```
 
+Manual database backups use [scripts/backup-supabase.mjs](scripts/backup-supabase.mjs):
+
+```bash
+# Hosted database: requires Docker Desktop, an active project, and CLI login/link.
+npm run supabase:backup
+
+# Optional guard: abort unless the already-linked project matches this reference.
+npm run supabase:backup -- --project-ref YOUR_PROJECT_REF
+
+# Local Docker database only.
+npm run supabase:backup -- --local
+```
+
+The default destination is `~/workspace/mythic/backups`, created automatically
+with private permissions. Each run creates a unique UTC-dated folder labeled
+`hosted-<project-ref>` or `local`. The script uses the CLI's linked project,
+independently of the app's `NEXT_PUBLIC_SUPABASE_TARGET`; it never relinks or
+changes the database. If needed, run `npm run supabase -- login` and
+`npm run supabase -- link --project-ref YOUR_PROJECT_REF` beforehand. CLI login/link
+must already provide credentials, or configure `SUPABASE_DB_PASSWORD` securely
+in the invoking environment; the backup does not prompt for a password.
+
+The bundle includes roles, schema, records, migration history, repository migration
+sources, a coverage/readme file, and a manifest with file sizes/SHA-256 checksums.
+Failed runs retain a hidden `.incomplete-*` folder and exit unsuccessfully.
+Previous backups are never overwritten or pruned. Raw CLI errors are suppressed
+to avoid exposing credentials. Run `npm run supabase:test:backup` for script tests.
+The export syntax is verified for the installed Supabase CLI v2; another major
+version is rejected until its flags are reviewed.
+
+Backups contain sensitive data: keep them outside Git and copy them to encrypted
+off-device storage. They are **not** complete Supabase project clones: uploaded
+Storage files, API keys, project/Auth settings, and encryption root keys require
+separate protection. Logical dumps can omit custom objects in managed Auth/Storage
+schemas; the included migration sources help recreate those objects during a
+reviewed restore, but must not be blindly replayed. Exports run sequentially
+without a shared cross-file snapshot, so use a quiet period and retain managed
+backups/PITR for a busy live database. Test restoration into a separate project
+before relying on an export. See [Supabase's backup/restore guide](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).
+
 ## Security
 
 Do not commit `.env` files or service-role keys. Supabase API keys used by the

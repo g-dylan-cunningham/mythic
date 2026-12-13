@@ -11,3 +11,6 @@ apps-web.env.local.age
 mythic-env-key.txt
 
 docs/business-docs/**/*.json
+
+# Database backups default to ../backups; also protect copies placed in the repo.
+backups/
