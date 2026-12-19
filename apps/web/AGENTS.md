@@ -27,7 +27,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - Preserve a local or staging configuration where retained features can be enabled for regression verification.
 
 The initial active surface is authentication, profiles/user accounts, roles,
-departments, the dashboard shell, neutral Printavo fetching, and the existing
+departments, the dashboard shell, neutral Printavo sync, and the existing
 read-only S&S inventory tool. The production workflow suite and nonessential
 reports should remain retained behind feature flags until explicitly
 reactivated.

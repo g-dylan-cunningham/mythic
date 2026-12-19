@@ -28,7 +28,7 @@ declare state printavo_private.fetch_state; run uuid; token uuid:=gen_random_uui
 begin
   if not printavo_private.can_fetch() or p_origin not in ('manual','scheduled') or p_origin is null
     or (p_origin='scheduled' and coalesce(auth.jwt()->>'role','')<>'service_role') then
-    raise exception 'Printavo fetching access required' using errcode='42501';
+    raise exception 'Printavo sync access required' using errcode='42501';
   end if;
   if (p_origin='scheduled' and (p_slot is null or p_slot !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$'))
     or (p_origin='manual' and p_slot is not null) or p_options is null or jsonb_typeof(p_options)<>'object' or octet_length(p_options::text)>2000 then
@@ -59,7 +59,7 @@ create function printavo_private.store_page(p_run uuid,p_lease uuid,p_orders jso
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare state printavo_private.fetch_state; item jsonb; previous jsonb; stored integer:=0;
 begin
-  if not printavo_private.can_fetch() then raise exception 'Printavo fetching access required' using errcode='42501'; end if;
+  if not printavo_private.can_fetch() then raise exception 'Printavo sync access required' using errcode='42501'; end if;
   select * into state from printavo_private.fetch_state where singleton for update;
   if state.run_id is distinct from p_run or state.lease is distinct from p_lease or p_lease is null or state.lease_expires_at<clock_timestamp() then
     raise exception 'Fetch lease unavailable' using errcode='40001';
@@ -86,14 +86,14 @@ create function printavo_private.finish_fetch(p_run uuid,p_lease uuid,p_succeede
 returns boolean language plpgsql security definer set search_path='' as $$
 declare state printavo_private.fetch_state;
 begin
-  if not printavo_private.can_fetch() then raise exception 'Printavo fetching access required' using errcode='42501'; end if;
+  if not printavo_private.can_fetch() then raise exception 'Printavo sync access required' using errcode='42501'; end if;
   select * into state from printavo_private.fetch_state where singleton for update;
   if state.run_id is distinct from p_run or state.lease is distinct from p_lease or p_lease is null then return false; end if;
   if p_succeeded is null or p_details is null or jsonb_typeof(p_details)<>'object' or octet_length(p_details::text)>2000 then raise exception 'Invalid fetch result' using errcode='22023'; end if;
   update public.sync_runs set status=case when p_succeeded then 'succeeded' else 'failed' end,finished_at=clock_timestamp(),
     records_seen=state.records_seen,records_upserted=state.records_stored,
     error_code=case when p_succeeded then null else 'printavo_ingestion_failed' end,
-    error_message=case when p_succeeded then null else 'Printavo fetching failed. Saved orders were preserved; the next scheduled check or manual fetch can retry.' end,
+    error_message=case when p_succeeded then null else 'Printavo sync failed. Saved orders were preserved; the next scheduled check or manual fetch can retry.' end,
     metadata=metadata||jsonb_build_object('result',p_details) where id=p_run;
   update printavo_private.fetch_state set lease=null,lease_expires_at=null,
     not_before=case when p_details->>'retry_after_ms' ~ '^[0-9]{1,12}$' then clock_timestamp()+least((p_details->>'retry_after_ms')::bigint,86400000)*interval '1 millisecond' else not_before end where singleton;

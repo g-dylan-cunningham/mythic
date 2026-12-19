@@ -52,6 +52,6 @@ export async function runCoordinatedPrintavoFetch(client: SupabaseClient, {
     // or HTTP errors. Page writes already committed remain available.
     await client.rpc("printavo_finish_fetch", { p_run: claim.run_id, p_lease: claim.lease, p_succeeded: false,
       p_details: { pages_fetched: result.pagesFetched, ...(error instanceof PrintavoHttpError && error.retryDelayMs !== null ? { retry_after_ms: Math.min(error.retryDelayMs, 86400000) } : {}) } });
-    throw new Error("Printavo fetching failed. Saved orders were preserved. Review the fetch history and try again later.");
+    throw new Error("Printavo sync failed. Saved orders were preserved. Review the fetch history and try again later.");
   }
 }

@@ -29,7 +29,7 @@ export const hoverTextCopy = {
     eventTimeline:
       "Chronological audit trail for this job. Task changes, sync events, blockers, and system actions are written here.",
     printavoSync:
-      "Open the admin-only Printavo fetching page to retrieve recent orders and inspect ingestion health.",
+      "Open the admin-only Printavo sync page to retrieve recent orders and inspect ingestion health.",
     taskTrack:
       "A workstream is a worker-facing group of related tasks for this job. Workstreams can move in parallel, while the headline phase is calculated from completed task milestones.",
   },

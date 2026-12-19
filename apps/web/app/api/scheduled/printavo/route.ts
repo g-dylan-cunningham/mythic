@@ -23,6 +23,6 @@ export async function POST(request: Request) {
     const result = await runCoordinatedPrintavoFetch(createWorkerClient(), { origin: "scheduled", slot: context.slot, options: config.fetch });
     return Response.json(result, { headers });
   } catch {
-    return Response.json({ error: "Printavo fetching could not finish. Review the fetch history." }, { status: 503, headers });
+    return Response.json({ error: "Printavo sync could not finish. Review the fetch history." }, { status: 503, headers });
   }
 }

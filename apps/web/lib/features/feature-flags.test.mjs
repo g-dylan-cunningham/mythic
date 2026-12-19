@@ -21,7 +21,7 @@ const activeFlags = {
   ssInventory: true,
 };
 
-test("background Printavo fetching needs its own flag even with retained features enabled", () => {
+test("background Printavo sync needs its own flag even with retained features enabled", () => {
   for (const role of ["owner", "admin", "staff", "customer"]) {
     const account = profile({ role });
     assert.equal(canAccessFeatureWithFlags(account, "printavoScheduledFetching", activeFlags), false);
@@ -57,7 +57,7 @@ test("shared order details allow internal delivery staff without granting raw or
   assert.equal(canViewOrderDetails(profile({ role: "owner" }), { ...activeFlags, deliveryDesk: false, printavoFetching: false }), false);
 });
 
-test("sales staff can use S&S inventory but not admin Printavo fetching", () => {
+test("sales staff can use S&S inventory but not admin Printavo sync", () => {
   const salesProfile = profile();
 
   assert.equal(
