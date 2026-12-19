@@ -7,6 +7,7 @@ import type { DeliveryStop, RoutePlan } from "@/lib/delivery/data";
 import { hasVerifiedDestination, isDate, nextRouteDate } from "@/lib/delivery/policy";
 import { displayDay, displayDeparture, revealPlanningDate, shiftDate, type JobMove, type PlannerActionState } from "@/lib/delivery/planning";
 import { archiveDeliveryJob, deleteEmptyDeliveryRun, moveDeliveryJobs, setDeliveryLoaded } from "./actions";
+import { orderDetailHref } from "@/lib/delivery/order-links";
 import { StopDetails } from "./stop-card";
 import { VerifyAddressButton } from "./verify-address-button";
 import { RunEditor } from "./run-editor";
@@ -70,10 +71,10 @@ export function DeliveryPlanner({ date, today, days, view, initialRunId, routes,
   function jobRow(job: DeliveryStop): ReactNode {
     const completed = !!job.delivery_proofs;
     const verified = hasVerifiedDestination(job);
-    return <article key={job.id} className={styles.plannerJob} aria-label={job.overview}>
+    return <article key={job.id} id={`delivery-job-${job.id}`} className={styles.plannerJob} aria-label={job.overview}>
       <input type="checkbox" className={styles.jobSelect} aria-label={`Select ${job.overview}`} checked={actualSelection.includes(job.id)} disabled={pending || completed} onChange={event => setSelected(current => event.target.checked ? [...current, job.id] : current.filter(id => id !== job.id))} />
       <div className={styles.plannerJobBody}>
-        <div className={styles.plannerJobHeading}><h4>{job.overview}</h4>{job.visual_id ? <span>#{job.visual_id}</span> : null}{completed ? <span className={styles.doneBadge}>Completed</span> : null}</div>
+        <div className={styles.plannerJobHeading}><h4>{job.printavo_order_id && canImportPrintavo ? <Link className={styles.orderTitleLink} href={orderDetailHref(job.printavo_order_id, date, job.route_id)}>{job.overview}</Link> : job.overview}</h4>{job.visual_id ? <span>#{job.visual_id}</span> : null}{completed ? <span className={styles.doneBadge}>Completed</span> : null}</div>
         <p className={styles.plannerAddress}>{job.address || "Checklist task · no destination"}</p>
         <div className={styles.plannerJobMeta}>{verified ? <span className={styles.zoneBadge} data-zone={job.zone}>Zone {job.zone}</span> : job.address ? <span className={styles.warningText}>Unverified</span> : null}<span>{job.stop_type === "sales" ? "Sales visit" : job.stop_type}</span>{job.carton_count !== null ? <span>{job.carton_count} cartons</span> : null}{job.time_window ? <span>{job.time_window}</span> : null}{job.salesperson_name ? <span>{job.salesperson_name}</span> : null}</div>
         {job.other_details ? <p className={styles.plannerNote}>{job.other_details}</p> : null}

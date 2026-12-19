@@ -1,0 +1,35 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "printavo-midnight-0": {
+      "schedule": "0 0 * * 0,1,2,3,4,5,6",
+      "timezone": "America/Chicago",
+      "path": "/api/scheduled/printavo",
+      "requestMethod": "POST"
+    },
+    "printavo-business-0": {
+      "schedule": "0 8,9,10,11,12,13,14,15,16,17 * * 1,2,3,4,5",
+      "timezone": "America/Chicago",
+      "path": "/api/scheduled/printavo",
+      "requestMethod": "POST"
+    },
+    "printavo-business-20": {
+      "schedule": "20 8,9,10,11,12,13,14,15,16,17 * * 1,2,3,4,5",
+      "timezone": "America/Chicago",
+      "path": "/api/scheduled/printavo",
+      "requestMethod": "POST"
+    },
+    "printavo-business-40": {
+      "schedule": "40 8,9,10,11,12,13,14,15,16 * * 1,2,3,4,5",
+      "timezone": "America/Chicago",
+      "path": "/api/scheduled/printavo",
+      "requestMethod": "POST"
+    },
+    "printavo-business-30": {
+      "schedule": "30 17 * * 1,2,3,4,5",
+      "timezone": "America/Chicago",
+      "path": "/api/scheduled/printavo",
+      "requestMethod": "POST"
+    }
+  }
+}

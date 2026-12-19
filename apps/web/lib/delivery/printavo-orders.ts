@@ -9,7 +9,7 @@ export const savedPrintavoOrderSchema = z.object({
   salesperson_name: z.string().nullable(), fetched_at: z.string(), job_id: z.uuid().nullable(), job_status: z.string().nullable(),
 });
 export type SavedPrintavoOrder = z.infer<typeof savedPrintavoOrderSchema>;
-export type PrintavoDeliveryState = { message: string; error?: boolean; jobId?: string };
+export type PrintavoDeliveryState = { message: string; error?: boolean; jobId?: string; created?: boolean };
 export const printavoDeliverySchema = z.object({
   orderId: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   overview: z.string().trim().min(1).max(500),

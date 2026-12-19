@@ -2,20 +2,21 @@ import { z } from "zod";
 import { businessDate, DELIVERY_TIMEZONE } from "../delivery/policy.ts";
 import { shiftDate } from "../delivery/planning.ts";
 
-export const ACTIVITY_DOMAINS = ["delivery", "apparel", "production", "tasks", "accounts", "shipping"] as const;
+export const ACTIVITY_DOMAINS = ["delivery", "apparel", "production", "tasks", "accounts", "shipping", "orders"] as const;
 export const ACTIVITY_SOURCES = ["delivery_desk", "driver_checklist", "customer_profile", "order_details", "admin", "integration"] as const;
 export type ActivitySource = typeof ACTIVITY_SOURCES[number];
 export const JOB_STATUSES = ["unscheduled", "scheduled", "loaded", "completed", "archived"] as const;
 export const activityEventSchema = z.object({
   id: z.uuid(), created_at: z.string(), action: z.string(), source_surface: z.string(), actor_type: z.string(),
-  actor_user_id: z.string().nullable().optional(), group_id: z.string().nullable(), domain: z.string().nullable(), related_domains: z.array(z.string()),
+  actor_user_id: z.string().nullable().optional(), group_id: z.string().nullable(), domain: z.string().nullable(), related_domains: z.array(z.string()), category: z.string().optional(),
   metadata: z.object({ label: z.string().optional(), job_id: z.string().optional(), job_ids: z.array(z.string()).optional(), actor_name: z.string().optional(),
     actor_department: z.string().optional(), previous_run_label: z.string().optional(), next_run_label: z.string().optional(), initiator_name: z.string().optional(), reason: z.string().optional(),
-    visual_id: z.string().optional(), order_id: z.string().optional(),
+    visual_id: z.string().optional(), order_id: z.string().optional(), comment_id: z.string().optional(),
     changes: z.record(z.string(), z.object({ before: z.unknown(), after: z.unknown() })).optional() }),
 });
 export type ActivityEvent = z.infer<typeof activityEventSchema>;
 const actionLabels: Record<string, string> = {
+  "orders.comment_created": "Comment added", "orders.comment_edited": "Comment edited",
   "delivery.job_created": "Job created", "delivery.job_deleted": "Job deleted", "delivery.job_archived": "Job removed from planning", "delivery.job_restored": "Job restored",
   "delivery.job_scheduled": "Job scheduled", "delivery.job_moved": "Job moved to another run", "delivery.job_unscheduled": "Job returned to inbox",
   "delivery.address_added": "Address added", "delivery.address_changed": "Address changed", "delivery.address_removed": "Address removed",
@@ -90,6 +91,8 @@ export function activityValue(field: string, value: unknown) {
 export function eventSummary(event: ActivityEvent) {
   const changes = event.metadata.changes || {};
   switch (event.action) {
+    case "orders.comment_created": return "Added an internal comment to this order.";
+    case "orders.comment_edited": return "Edited an internal order comment.";
     case "delivery.job_created": return `Created this delivery job${event.metadata.visual_id ? ` for invoice #${event.metadata.visual_id}` : ""}.`;
     case "delivery.job_scheduled": return `Scheduled for ${event.metadata.next_run_label || "a delivery run"}.`;
     case "delivery.job_moved": return `Moved from ${event.metadata.previous_run_label || "the previous run"} to ${event.metadata.next_run_label || "another run"}.`;

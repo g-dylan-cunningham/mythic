@@ -634,3 +634,76 @@ verified person/system attribution, action/day grouping, collapsed details,
 CST clock labels, snapshot context and missing-snapshot fallback, 320/390px mobile
 layouts, retained staff denial of Audit Review, and date filtering around Tulsa
 midnight. Temporary invoice/job/run/audit/user fixtures were removed afterward.
+
+## Shared order details and scheduling · December 18, 2026
+
+`/orders/[orderId]` is the shared context for a saved Printavo order, including
+orders with no delivery job yet. The Order Desk overview, delivery planner order
+names, saved-order picker, driver checklist, and delivery activity page link to
+it. Return links preserve the delivery day/run. Open Delivery Desk focuses the
+assigned run in Daily dispatch, or opens the 5-day overview for unscheduled work.
+
+The full-width page shows saved order status, due date, source explanations,
+line items and payment where permitted, plus delivery destination, run, loading,
+contact/instructions, completion proof and delivery activity. Owner/admin raw
+order permissions remain unchanged. Internal delivery staff use the existing
+allowlisted saved-order projection; payment and line items are not exposed to
+staff through a privileged raw-payload read. Customer accounts cannot open this
+internal page. Disabled Delivery Desk prevents scheduling at the action boundary.
+
+Schedule delivery confirms the destination and chooses a day/run. A run can be
+created with the existing run editor without leaving the order. New deliveries
+reuse the saved-order intake, Google address verification and unique Printavo
+order identity. Assignment and rescheduling use the existing `delivery_move_jobs`
+transaction and optimistic stop version. Existing destinations and operational
+notes are preserved; changing runs clears loading. If assignment fails after
+creation, the single delivery remains in the inbox with an explicit error.
+Opening an order does not create work or fetch Printavo. No Printavo write or
+customer notification occurs. Order due dates remain separate from appointments.
+
+Standalone creation is for errands, pickups and sales visits. Customer deliveries
+start from a saved order; the server rejects standalone delivery creation.
+
+The local pre-sync demonstration jobs were removed as a one-time data cleanup,
+without a migration: 17 jobs, 2 completions, 7 runs and 6 favorites. Synced Printavo
+payloads were checksum-verified unchanged (151 snapshots / 81 orders). Audit
+history was retained. A private pre-cleanup delivery backup is outside the repo.
+Temporary browser-verification order/delivery/run fixtures were removed afterward.
+
+Validation: web tests, delivery database tests, lint, TypeScript and normal /
+retained-feature production builds; browser checks for overview navigation, run
+creation, scheduling, rescheduling with preserved details, invalid addresses,
+shared return navigation and the 390 CSS-pixel layout.
+
+### Collapsed order sections and internal comments · December 18, 2026
+
+Apparel, Comments, and Order activity start closed. Each section requests data
+only on expansion, reuses its loaded result while the page stays mounted, and
+offers explicit refresh/retry. Closing Comments preserves unsaved drafts.
+The initial commercial summary selects header JSON fields rather than the full
+Printavo payload; apparel uses a separate, exact-order line-item projection.
+No section makes a live Printavo request. Existing owner/admin apparel and
+payment access remains unchanged.
+
+Apply `20261218151032_order_detail_sections_comments.sql` after the delivery/audit
+migrations. It is applied locally and included in the local installer. Internal
+comments belong directly to saved Printavo order IDs, including orders with no
+delivery job. Active internal employees can read/post; authors can edit their
+own comments with an optimistic version check. Author names and timestamps come
+from the database. Bodies are limited to 4,000 characters and are not copied into
+audit metadata. Customers, inactive accounts, and anonymous users are denied.
+
+Order activity combines comment events with the linked delivery's recorded
+events, including run changes for its membership. It preserves explicit null
+before/after values and paginates 25 events at a time. Comments paginate separately.
+Posting/editing refreshes open comments/activity without reloading the header;
+closed activity stays deferred. Events carry comment/delivery categories for a
+later filter interface. Payment events, to-dos, notifications and filter controls
+are not introduced by this increment.
+
+Validation: 132 application tests, 173 rollback-only database checks, lint,
+TypeScript through both default and retained-feature production builds. Browser
+checks covered lazy queries and cached reopen behavior using local query counters,
+comment creation/editing and attribution, draft preservation, retry, linked delivery
+activity, and a 390 CSS-pixel layout without horizontal overflow. Disposable QA
+records were removed and existing synced payloads/delivery rows checksum-verified.

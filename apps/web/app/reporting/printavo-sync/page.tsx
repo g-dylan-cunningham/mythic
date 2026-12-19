@@ -1,183 +1,117 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { HoverText } from "@/app/components/hover-text";
 import { PendingSubmitButton } from "@/app/components/pending-submit-button";
-import { runManualPrintavoFetch } from "@/app/reporting/printavo-sync/actions";
+import { runManualPrintavoFetch } from "./actions";
+import { ReloadFetchResults } from "./reload-results";
 import { getCurrentProfile } from "@/lib/auth/current-profile";
-import { canAccessFeature } from "@/lib/features/feature-flags";
-import { hoverTextCopy } from "@/lib/ui-copy/hovertext-copy";
+import { canAccessFeature, featureFlags } from "@/lib/features/feature-flags";
 import { createClient } from "@/utils/supabase/server";
+import scheduleInput from "@/config/printavo-fetch.json";
+import { printavoFetchConfigSchema } from "@/lib/printavo/fetch-schedule";
+import { fetchReportFilters, fetchReportHref, getPrintavoFetchReport } from "@/lib/printavo/fetch-report";
+import styles from "./printavo-fetch.module.css";
 
+const fetchConfig = printavoFetchConfigSchema.parse(scheduleInput);
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-type SyncRunRow = {
-  error_message: string | null;
-  finished_at: string | null;
-  id: string;
-  records_seen: number;
-  records_upserted: number;
-  source: string;
-  started_at: string;
-  status: string;
-};
-
-function valueOf(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value;
+function dateTime(value: string | null, timeOnly = false) {
+  return value ? new Intl.DateTimeFormat("en-US", {
+    ...(timeOnly ? {} : { month: "short", day: "numeric" } as const),
+    hour: "numeric", minute: "2-digit", timeZone: fetchConfig.timezone,
+  }).format(new Date(value)) : "Not recorded";
 }
 
-function formatDateTime(value: string | null) {
-  if (!value) {
-    return "n/a";
-  }
-
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
-
-export default async function PrintavoSyncPage({
-  searchParams,
-}: {
-  searchParams: SearchParams;
-}) {
+export default async function PrintavoSyncPage({ searchParams }: { searchParams: SearchParams }) {
   const { profile } = await getCurrentProfile();
-
-  if (!canAccessFeature(profile, "printavoFetching")) {
-    redirect("/dashboard");
-  }
-
+  if (!canAccessFeature(profile, "printavoFetching")) redirect("/dashboard");
   const params = await searchParams;
-  const supabase = await createClient();
-  const { data: syncRuns, error: syncRunsError } = await supabase
-    .from("sync_runs")
-    .select(
-      "id,source,status,started_at,finished_at,records_seen,records_upserted,error_message",
-    )
-    .eq("source", "printavo_orders")
-    .order("started_at", { ascending: false })
-    .limit(8)
-    .returns<SyncRunRow[]>();
-
-  if (syncRunsError) {
-    throw new Error(syncRunsError.message);
-  }
-
-  const error = valueOf(params.error);
-  const pages = valueOf(params.pages);
-  const scanned = valueOf(params.scanned);
-  const snapshots = valueOf(params.snapshots);
+  const filters = fetchReportFilters(params);
+  const report = await getPrintavoFetchReport(await createClient(), filters, fetchConfig.timezone);
+  const latest = report?.runs[0];
+  const selected = report?.selected_run;
+  const today = filters.scope === "today";
+  const historical = !!selected && selected.id !== report?.latest_run_id;
+  const skipped = Array.isArray(params.skipped) ? params.skipped[0] : params.skipped;
+  const skipMessage = skipped === "running" ? "A fetch is already running. No extra Printavo request was sent."
+    : skipped === "vendor_cooldown" ? "Printavo requested a cooldown. No extra request was sent; try again later."
+    : skipped ? "Another fetch started recently. Wait one minute before trying again." : null;
+  const pages = report ? Math.max(1, Math.ceil(report.total_orders / report.page_size)) : 1;
+  if (report && filters.page > pages) redirect(fetchReportHref({ ...filters, page: pages }));
+  const resultsTitle = today ? "Today’s saved orders" : historical ? "Orders from this fetch" : "Orders from the latest fetch";
 
   return (
-    <main className="min-h-screen bg-neutral-950 text-neutral-50">
-      <div className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-8">
-        <header className="border-b border-neutral-800 pb-6">
-          <HoverText text={hoverTextCopy.links.dashboard}>
-            <Link
-              className="text-sm text-neutral-400 hover:text-neutral-200"
-              href="/dashboard"
-            >
-              Dashboard
-            </Link>
-          </HoverText>
-          <p className="mt-6 text-sm font-medium uppercase tracking-[0.2em] text-emerald-400">
-            Printavo
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight">
-            Order fetching
-          </h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-neutral-400">
-            Fetch recent Printavo orders and preserve source snapshots for
-            Mythic tools. This action does not create production jobs or tasks.
-          </p>
+    <main className={styles.shell}>
+      <div className={styles.container}>
+        <Link className={styles.back} href="/dashboard" prefetch={false}>← Order Desk</Link>
+        <header className={styles.header}>
+          <div><p className={styles.eyebrow}>Mythic / Printavo</p><h1>Printavo Order Sync</h1><p className={styles.subtitle}>A clear view of what came in from Printavo, and what changed.</p></div>
+          <form action={runManualPrintavoFetch}><PendingSubmitButton className={styles.primaryButton} pendingLabel="Fetching orders…">Fetch latest orders</PendingSubmitButton></form>
         </header>
+        <div className={styles.statusBar}>
+          <span><span className={styles.statusDot} data-enabled={featureFlags.printavoScheduledFetching} />{featureFlags.printavoScheduledFetching ? "Background fetching enabled for production" : "Background fetching not activated"}</span>
+          <span>{latest ? <>Latest attempt <strong>{dateTime(latest.started_at)}</strong> · {latest.status}</> : "No fetches recorded yet"}</span>
+          <span>All times are Tulsa time</span>
+        </div>
+        {params.error ? <p className={styles.error} role="alert">The manual fetch could not finish. Saved orders were preserved. Review the fetch history below and try again later.</p> : null}
+        {skipMessage ? <p className={styles.notice} role="status">{skipMessage}</p> : null}
 
-        <section className="rounded-lg border border-neutral-800 bg-neutral-900 p-5">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <h2 className="text-lg font-semibold">Manual fetch</h2>
-              <p className="mt-1 text-sm text-neutral-400">
-                Fetches one page of ten recently updated orders with retry and
-                rate-limit backoff.
-              </p>
+        {!report ? <section className={styles.error} role="alert"><h2>Fetch results are unavailable</h2><p>Saved orders are preserved. Reload this page to try again.</p><ReloadFetchResults /></section> : <>
+          <nav className={styles.toolbar} aria-label="Fetch results period">
+            <div className={styles.filters}>
+              <Link href={fetchReportHref()} prefetch={false} aria-current={!today && !historical ? "page" : undefined}>Latest fetch</Link>
+              <Link href={fetchReportHref({ scope: "today" })} prefetch={false} aria-current={today ? "page" : undefined}>Today</Link>
+              {historical ? <span className={styles.selectedFilter}>Selected fetch · {dateTime(selected.started_at)}</span> : null}
             </div>
-            <form action={runManualPrintavoFetch}>
-              <HoverText text={hoverTextCopy.actions.manualPrintavoSync}>
-                <PendingSubmitButton
-                  className="h-10 rounded-md border border-emerald-500/50 bg-emerald-500/10 px-4 text-sm font-medium text-emerald-100 transition hover:border-emerald-400"
-                  pendingLabel="Fetching"
-                >
-                  Fetch orders
-                </PendingSubmitButton>
-              </HoverText>
-            </form>
-          </div>
-
-          {error ? (
-            <p className="mt-4 rounded-md border border-red-400/30 bg-red-400/10 px-3 py-2 text-sm text-red-100">
-              {error}
-            </p>
-          ) : null}
-
-          {pages || scanned || snapshots ? (
-            <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-              <div className="rounded-md border border-neutral-800 bg-neutral-950 p-3">
-                <p className="text-neutral-500">Pages fetched</p>
-                <p className="mt-1 font-mono">{pages ?? 0}</p>
-              </div>
-              <div className="rounded-md border border-neutral-800 bg-neutral-950 p-3">
-                <p className="text-neutral-500">Orders fetched</p>
-                <p className="mt-1 font-mono">{scanned ?? 0}</p>
-              </div>
-              <div className="rounded-md border border-neutral-800 bg-neutral-950 p-3">
-                <p className="text-neutral-500">Snapshots stored</p>
-                <p className="mt-1 font-mono">{snapshots ?? 0}</p>
-              </div>
+            <ReloadFetchResults />
+          </nav>
+          <section className={styles.metrics} aria-label={today ? "Today’s fetch summary" : "Fetch summary"}>
+            <div><span>{today ? "Order checks today" : "Orders checked"}</span><strong>{report.stats.checks}</strong><small>{today ? "Fetches started today, including repeat checks" : selected ? dateTime(selected.started_at) : "No fetch selected"}</small></div>
+            <div data-tone="new"><span>New to Mythic</span><strong>{report.stats.new_orders}</strong><small>{today ? "First saved today" : "First saved in this fetch"}</small></div>
+            <div data-tone="updated"><span>Updated orders</span><strong>{report.stats.updated_orders}</strong><small>{today ? "Previously saved orders changed today" : "Saved order data changed"}</small></div>
+          </section>
+          <section className={styles.panel} aria-labelledby="fetch-results-heading">
+            <div className={styles.panelHeading}>
+              <div><p className={styles.eyebrow}>{today ? `${report.day} / Tulsa` : selected ? `${selected.trigger} / ${selected.status}` : "Saved results"}</p><h2 id="fetch-results-heading">{resultsTitle}</h2><p>{today ? "One row per order, using its most recent snapshot saved today." : "New means first saved in Mythic. Updated means the saved order data changed."}</p></div>
+              <span>{report.total_orders} {report.total_orders === 1 ? "order" : "orders"}</span>
             </div>
-          ) : null}
-        </section>
-
-        <section className="rounded-lg border border-neutral-800 bg-neutral-900 p-5">
-          <h2 className="text-lg font-semibold">Recent fetches</h2>
-          <div className="mt-4 overflow-x-auto rounded-lg border border-neutral-800">
-            <table className="min-w-full border-collapse text-sm">
-              <thead className="bg-neutral-800 text-left text-neutral-200">
-                <tr>
-                  <th className="px-3 py-2 font-semibold">Started</th>
-                  <th className="px-3 py-2 font-semibold">Status</th>
-                  <th className="px-3 py-2 text-right font-semibold">
-                    Orders
-                  </th>
-                  <th className="px-3 py-2 text-right font-semibold">
-                    Snapshots
-                  </th>
-                  <th className="px-3 py-2 font-semibold">Error</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-neutral-800 bg-neutral-950">
-                {(syncRuns ?? []).map((run) => (
-                  <tr key={run.id}>
-                    <td className="whitespace-nowrap px-3 py-2 font-mono text-neutral-200">
-                      {formatDateTime(run.started_at)}
-                    </td>
-                    <td className="px-3 py-2 capitalize text-neutral-200">
-                      {run.status}
-                    </td>
-                    <td className="px-3 py-2 text-right font-mono text-neutral-200">
-                      {run.records_seen}
-                    </td>
-                    <td className="px-3 py-2 text-right font-mono text-neutral-200">
-                      {run.records_upserted}
-                    </td>
-                    <td className="px-3 py-2 text-neutral-400">
-                      {run.error_message ?? ""}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {!today && selected?.status === "running" ? <p className={styles.inlineNotice} role="status">This fetch is still running. Counts may be incomplete; reload saved results after it finishes.</p> : null}
+            {!today && selected?.status === "failed" ? <p className={styles.inlineNotice}>This fetch did not finish. Any orders saved before it stopped are shown below.</p> : null}
+            {!today && selected?.coverage_limited ? <p className={styles.inlineNotice}>This fetch checked a limited recent-order window. Older Printavo orders may be outside it.</p> : null}
+            {report.orders.length ? <table className={styles.table}>
+              <thead><tr><th scope="col">Order</th><th scope="col">What came through</th><th scope="col">Saved in Mythic</th></tr></thead>
+              <tbody>{report.orders.map(order => <tr key={order.order_id} data-latest={!!order.latest_fetch}>
+                <td data-label="Order"><Link className={styles.orderName} href={`/orders/${order.order_id}`} prefetch={false}>{order.name}</Link><span className={styles.orderMeta}>#{order.order_number}{order.customer ? ` · ${order.customer}` : ""}</span></td>
+                <td data-label="What came through"><span className={styles.badge} data-kind={order.change_kind}>{order.change_kind === "new" ? "New to Mythic" : order.change_kind === "updated" ? "Updated order" : "No change"}</span>{order.latest_fetch ? <span className={styles.latestLabel}>● Latest fetch</span> : null}</td>
+                <td data-label="Saved in Mythic"><time dateTime={order.fetched_at}>{dateTime(order.fetched_at, today)}</time><span className={styles.orderMeta}>Printavo snapshot</span></td>
+              </tr>)}</tbody>
+            </table> : <div className={styles.empty}>
+              <h3>{today ? "No snapshots saved today" : !selected ? "No fetch results yet" : selected.status === "succeeded" ? "No changed orders to save" : "No orders saved by this fetch"}</h3>
+              <p>{today ? "New or changed orders will appear here after a fetch saves them." : selected?.status === "succeeded" ? `${selected.records_seen} order checks completed. No new or changed snapshots were saved.` : "Use Fetch latest orders to check Printavo, or choose an earlier fetch from the history."}</p>
+            </div>}
+            <div className={styles.tableFooter}>
+              <p>Unchanged checks do not create new snapshots.{report.stats.unchanged_orders ? ` ${report.stats.unchanged_orders} orders here were re-saved without changes by earlier fetching behavior.` : ""}</p>
+              {pages > 1 || filters.page > 1 ? <nav aria-label="Fetch result pages" className={styles.pagination}>
+                {filters.page > 1 ? <Link href={fetchReportHref({ ...filters, page: filters.page - 1 })} prefetch={false}>← Previous</Link> : null}<span>Page {filters.page} of {pages}</span>
+                {filters.page < pages ? <Link href={fetchReportHref({ ...filters, page: filters.page + 1 })} prefetch={false}>Next →</Link> : null}
+              </nav> : null}
+            </div>
+          </section>
+          <details className={styles.disclosure}>
+            <summary><span>Fetch history <small>Recent attempts and saved results</small></span><span>{report.runs.length} recent</span></summary>
+            <div className={styles.history}>{report.runs.length ? report.runs.map(run => <div key={run.id} className={styles.historyRow} data-latest={run.id === report.latest_run_id}>
+              <div><Link className={styles.textLink} href={fetchReportHref({ runId: run.id })} prefetch={false}>{dateTime(run.started_at)}</Link><span className={styles.orderMeta}>{run.trigger}{run.id === report.latest_run_id ? " · Latest fetch" : ""}</span></div>
+              <div><span className={styles.runStatus} data-status={run.status}>{run.status}</span>{run.error_message ? <p className={styles.historyError}>{run.error_message}</p> : null}</div><span>{run.records_seen} checked · {run.records_upserted} snapshots</span>
+            </div>) : <p className={styles.help}>No fetch attempts recorded.</p>}</div>
+          </details>
+        </>}
+        <details className={styles.disclosure}>
+          <summary><span>Automatic fetch schedule <small>Tulsa time · adjusts for daylight saving time</small></span><span>View schedule</span></summary>
+          <div className={styles.schedule}>
+            <p className={styles.help}>{featureFlags.printavoScheduledFetching ? "Fetching is permitted in production. Check fetch history to confirm runs." : "Automatic fetching is not activated in this environment. This is the configured production schedule."}</p>
+            <ul>{fetchConfig.checks.map(check => <li key={check.name}><strong>{check.name}</strong><span>{check.days.map(day => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][day]).join(", ")} · {"times" in check ? check.times.join(", ") : `${check.from}–${check.through}, every ${check.everyMinutes} minutes${check.includeEnd ? ", plus a closing check" : ""}`}</span></li>)}</ul>
+            <p className={styles.help}>Automatic checks cover up to {fetchConfig.fetch.maxPages * fetchConfig.fetch.perPage} recently updated orders. Manual fetch checks ten. Both share a lock and a one-minute cooldown. Target times may start up to 15 minutes later on Vercel Hobby.</p>
           </div>
-        </section>
+        </details>
+        <p className={styles.footnote}>This page reads saved results. Only “Fetch latest orders” contacts Printavo.</p>
       </div>
     </main>
   );

@@ -27,7 +27,7 @@ export default async function DeliveryBoard({ searchParams }: { searchParams: Pr
   return <div className={styles.page}>
     <DeliveryPlanner date={date} today={today} days={board.days} view={view} initialRunId={board.route?.id || null}
       routes={board.routes} jobs={board.allStops} attentionIds={board.attentionIds} truncated={board.truncated} canTrackJobs={canAccessFeature(profile, "jobTracking")} canImportPrintavo={canImport} />
-    {savedOrders ? <details id="printavo-order-intake" className={styles.taskIntake}><summary>+ Add a delivery from a saved Printavo order</summary><PrintavoOrderIntake orders={savedOrders.orders} available={savedOrders.ok} truncated={savedOrders.truncated} canTrackJobs={canAccessFeature(profile, "jobTracking")} /></details> : null}
-    <details id="delivery-task-intake" className={styles.taskIntake}><summary>+ Add delivery task, errand, or pickup</summary><TaskComposer date={date} locations={board.locations} /></details>
+    {savedOrders ? <details id="printavo-order-intake" className={styles.taskIntake}><summary>+ Add a delivery from a saved Printavo order</summary><PrintavoOrderIntake orders={savedOrders.orders} available={savedOrders.ok} truncated={savedOrders.truncated} date={date} runId={board.route?.id ?? null} /></details> : null}
+    <details id="delivery-task-intake" className={styles.taskIntake}><summary>+ Add errand, pickup, or sales visit</summary><TaskComposer date={date} locations={board.locations} /></details>
   </div>;
 }

@@ -3,7 +3,9 @@
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth/current-profile";
 import { canAccessFeature } from "@/lib/features/feature-flags";
-import { syncPrintavoOrders } from "@/lib/printavo/production-sync";
+import { runCoordinatedPrintavoFetch } from "@/lib/printavo/fetch-ingestion";
+import configInput from "@/config/printavo-fetch.json";
+import { printavoFetchConfigSchema } from "@/lib/printavo/fetch-schedule";
 import { createClient } from "@/utils/supabase/server";
 
 export async function runManualPrintavoFetch() {
@@ -17,14 +19,12 @@ export async function runManualPrintavoFetch() {
   let redirectUrl = "/reporting/printavo-sync";
 
   try {
-    const result = await syncPrintavoOrders(supabase, {
-      maxPages: 1,
-      pageDelayMs: 2500,
-      perPage: 10,
-      retryBaseDelayMs: 5000,
+    const result = await runCoordinatedPrintavoFetch(supabase, {
+      origin: "manual",
+      options: { ...printavoFetchConfigSchema.parse(configInput).fetch, maxPages: 1, perPage: 10 },
     });
 
-    redirectUrl = `/reporting/printavo-sync?scanned=${result.scannedOrders}&snapshots=${result.snapshotsStored}&pages=${result.pagesFetched}&syncRunId=${result.syncRunId}`;
+    redirectUrl = result.skipped ? `/reporting/printavo-sync?skipped=${result.skipped}` : `/reporting/printavo-sync?scanned=${result.scannedOrders}&snapshots=${result.snapshotsStored}&pages=${result.pagesFetched}&syncRunId=${result.syncRunId}`;
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Unknown Printavo sync error.";

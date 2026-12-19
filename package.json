@@ -11,6 +11,8 @@
     "web:start": "npm --prefix apps/web run start",
     "web:lint": "npm --prefix apps/web run lint",
     "supabase": "supabase",
+    "printavo:schedule:generate": "node --experimental-strip-types scripts/generate-printavo-schedules.mjs",
+    "printavo:schedule:check": "node --experimental-strip-types scripts/generate-printavo-schedules.mjs --check",
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
     "supabase:status": "supabase status",

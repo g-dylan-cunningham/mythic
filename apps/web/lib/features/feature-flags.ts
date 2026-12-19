@@ -10,6 +10,7 @@ export const FEATURE_KEYS = [
   "auditReview",
   "ssInventory",
   "printavoFetching",
+  "printavoScheduledFetching",
   "productionSuite",
   "operationalReports",
 ] as const;
@@ -26,8 +27,9 @@ export const featureFlags: FeatureFlags = Object.freeze({
   deliveryDesk: process.env.MYTHIC_ENABLE_DELIVERY_DESK !== "false",
   jobTracking: process.env.MYTHIC_ENABLE_JOB_TRACKING !== "false",
   auditReview: process.env.MYTHIC_ENABLE_AUDIT_REVIEW !== "false",
-  ssInventory: true,
+  ssInventory: false,
   printavoFetching: true,
+  printavoScheduledFetching: process.env.MYTHIC_ENABLE_PRINTAVO_SCHEDULE === "true",
   productionSuite: retainedFeaturesEnabled,
   operationalReports: retainedFeaturesEnabled,
 });
@@ -65,6 +67,7 @@ export function canAccessFeatureWithFlags(
     case "productionSuite":
       return profile.role === "staff";
     case "printavoFetching":
+    case "printavoScheduledFetching":
     case "operationalReports":
       return false;
   }
@@ -81,6 +84,10 @@ export function canAccessFeature(
 // access or expose owner/admin-only raw Printavo payloads.
 export function canImportPrintavoDelivery(profile: FeatureAccessProfile | null | undefined, flags = featureFlags) {
   return canAccessFeatureWithFlags(profile, "deliveryDesk", flags) && profile?.role !== "customer";
+}
+
+export function canViewOrderDetails(profile: FeatureAccessProfile | null | undefined, flags = featureFlags) {
+  return canAccessFeatureWithFlags(profile, "printavoFetching", flags) || canImportPrintavoDelivery(profile, flags);
 }
 
 export const dashboardTools = [

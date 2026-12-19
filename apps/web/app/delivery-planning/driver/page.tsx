@@ -6,10 +6,14 @@ import { createClient } from "@/utils/supabase/server";
 import { SetupNotice } from "../components";
 import { StopDetails } from "../stop-card";
 import { LoadingCheck, RefreshDelivery } from "../checklist-controls";
+import { getCurrentProfile } from "@/lib/auth/current-profile";
+import { canViewOrderDetails } from "@/lib/features/feature-flags";
+import { orderDetailHref } from "@/lib/delivery/order-links";
 import styles from "../delivery-desk.module.css";
 
 export default async function DriverChecklist({ searchParams }: { searchParams: Promise<{ date?: string; run?: string }> }) {
   const params = await searchParams;
+  const { profile } = await getCurrentProfile();
   const date = typeof params.date === "string" && isDate(params.date) ? params.date : businessDate();
   const board = await getDeliveryBoard(await createClient(), date, params.run);
   if (!board.ok) return <SetupNotice />;
@@ -25,7 +29,7 @@ export default async function DriverChecklist({ searchParams }: { searchParams: 
       <header className={styles.driverManifestHeader}><div><p className={styles.eyebrow}>{displayDeparture(run.departure_time)} departure</p><h2>{run.run_name}</h2><p>{run.driver_name || "Driver unassigned"}{run.salesperson_name ? ` · With ${run.salesperson_name}` : ""}</p><p>{pending.filter(job => job.loaded).length}/{pending.length} remaining jobs loaded · {board.selectedAll.length - pending.length} completed</p></div>{directions ? <a href={directions} target="_blank" rel="noreferrer" className={styles.primary}>Open driver route ↗</a> : null}</header>
       {run.vehicle_notes ? <p className={styles.driverHandoffNote}>{run.vehicle_notes}</p> : null}
       {board.selectedAll.length ? board.selectedAll.sort((a, b) => (a.route_position ?? Number.MAX_SAFE_INTEGER) - (b.route_position ?? Number.MAX_SAFE_INTEGER)).map((job, index) => <article key={job.id} className={styles.driverJob}>
-        <div className={styles.driverJobTitle}><span>{index + 1}</span><h3>{job.overview}</h3>{job.delivery_proofs ? <span className={styles.doneBadge}>Completed</span> : null}</div>
+        <div className={styles.driverJobTitle}><span>{index + 1}</span><h3>{job.printavo_order_id && canViewOrderDetails(profile) ? <Link className={styles.orderTitleLink} href={orderDetailHref(job.printavo_order_id, date, run.id)}>{job.overview}</Link> : job.overview}</h3>{job.delivery_proofs ? <span className={styles.doneBadge}>Completed</span> : null}</div>
         <p>{job.address || "Checklist task · no destination"}</p><div className={styles.plannerJobMeta}>{job.carton_count !== null ? <span>{job.carton_count} cartons</span> : null}{job.time_window ? <span>{job.time_window}</span> : null}</div>
         {job.contact_name || job.contact_phone ? <p>Contact: {job.contact_name}{job.contact_phone ? <> · <a href={`tel:${job.contact_phone.replace(/[^+\d]/g, "")}`}>{job.contact_phone}</a></> : null}</p> : null}
         {job.driver_instructions ? <p className={styles.driverInstructions}>{job.driver_instructions}</p> : null}

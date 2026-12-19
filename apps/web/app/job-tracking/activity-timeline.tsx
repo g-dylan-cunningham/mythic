@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { activityClock, activityDate, activityDayLabel, activityExactTime, activityField, activitySource, activityValue, actorKind, eventActor, eventLabel, eventSummary, groupActivity, type ActivityEvent } from "@/lib/activity/events";
+import { activityClock, activityDate, activityDayLabel, activityExactTime, activityField, activitySource, activityValue, words, actorKind, eventActor, eventLabel, eventSummary, groupActivity, type ActivityEvent } from "@/lib/activity/events";
 import styles from "./tracking.module.css";
 
 const hiddenFields = new Set(["place_id", "route_id", "driver_profile_id", "salesperson_profile_id"]);
@@ -15,7 +15,7 @@ function ActivityRecord({ event, audit }: { event: ActivityEvent; audit: boolean
     {summary ? <p className={styles.eventSummary}>{summary}</p> : null}
     {(audit || event.action.startsWith("delivery.run_")) && event.metadata.label ? <p><strong>{event.metadata.label}</strong>{event.metadata.job_id ? <> · <Link className={styles.link} href={`/job-tracking/${event.metadata.job_id}`}>Open job</Link></> : null}</p> : null}
     {event.metadata.reason ? <p className={styles.eventReason}>{event.metadata.reason}</p> : null}
-    <div className={styles.source}><span>{activitySource(event.source_surface)}</span>{audit ? <><span>{event.domain || "Legacy / unclassified"}</span>{event.related_domains.map(domain => <span key={domain}>{domain}</span>)}</> : null}</div>
+    <div className={styles.source}>{event.category ? <span>{words(event.category)}</span> : null}<span>{activitySource(event.source_surface)}</span>{audit ? <><span>{event.domain || "Legacy / unclassified"}</span>{event.related_domains.map(domain => <span key={domain}>{domain}</span>)}</> : null}</div>
     {changes.length ? <details><summary>View {changes.length === 1 ? "change" : `${changes.length} changes`}</summary><dl className={styles.changes}>{changes.map(([field, change]) => <div key={field} className={styles.change}><dt>{activityField(field)}</dt><dd><span className={styles.previousValue}>{activityValue(field, change.before)}</span><span className={styles.changeArrow} aria-label="changed to"> → </span>{activityValue(field, change.after)}</dd></div>)}</dl></details> : null}
     {audit && event.group_id ? <details><summary>Action reference</summary><p className={styles.muted}>{event.group_id}</p></details> : null}
   </article>;

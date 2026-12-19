@@ -1,7 +1,9 @@
-import { type NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/utils/supabase/middleware";
 
 export async function proxy(request: NextRequest) {
+  // This endpoint authenticates Vercel's scheduler token, not a browser session.
+  if (request.nextUrl.pathname === "/api/scheduled/printavo") return NextResponse.next();
   return updateSession(request);
 }
 

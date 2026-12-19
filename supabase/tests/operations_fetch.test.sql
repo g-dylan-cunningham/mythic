@@ -1,0 +1,76 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=public,extensions;
+select no_plan();
+insert into auth.users(id,email) values
+ ('fd181218-0000-4000-8000-000000000501','fetch-owner@example.invalid'),
+ ('fd181218-0000-4000-8000-000000000502','fetch-staff@example.invalid'),
+ ('fd181218-0000-4000-8000-000000000503','fetch-inactive@example.invalid');
+update profiles set role='owner' where id in ('fd181218-0000-4000-8000-000000000501','fd181218-0000-4000-8000-000000000503');
+update profiles set is_active=false where id='fd181218-0000-4000-8000-000000000503';
+insert into api_raw_payloads(source,source_entity_type,source_entity_id,payload) values('printavo','order','889182001',jsonb_build_object(
+  'id',889182001,'order_nickname','Compact QA','stats',jsonb_build_object('paid',true),'amount_paid',7,'amount_outstanding',0,
+  'customer',jsonb_build_object('name','Customer QA','email','PRIVATE-EMAIL'), 'private_notes',repeat('PRIVATE-NOTES',1000),
+  'lineitems_attributes',jsonb_build_array(jsonb_build_object('category','Printed Apparel','style_number','5000','color','Red','goods_status','ordered','size_m',2,'size_l',0,'unit_cost',999))));
+create temp table fetch_claims(name text,claim jsonb);
+grant all on fetch_claims to authenticated,service_role;
+create temp table production_baseline as select count(*) as n from production_jobs;
+select ok((select reloptions @> array['security_invoker=true'] from pg_class where oid='latest_printavo_operation_summaries'::regclass),'Compact view preserves source RLS');
+select ok((select not prosecdef from pg_proc where oid='operations_order_overview()'::regprocedure),'Overview reader preserves invoker permissions');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','fd181218-0000-4000-8000-000000000502',true);
+select is((select count(*)::int from latest_printavo_operation_summaries),0,'Staff cannot read commercial summaries');
+select is((operations_order_overview()->>'total_saved')::int,0,'Overview aggregate does not leak raw order count to staff');
+select throws_ok($$select printavo_begin_fetch(null,'manual','{}')$$,'42501',null,'Staff cannot start vendor fetching');
+select set_config('request.jwt.claim.sub','fd181218-0000-4000-8000-000000000503',true);
+select throws_ok($$select printavo_begin_fetch(null,'manual','{}')$$,'42501',null,'Inactive owners cannot start fetching');
+select set_config('request.jwt.claim.sub','fd181218-0000-4000-8000-000000000501',true);
+select is((select summary#>>'{customer,name}' from latest_printavo_operation_summaries where printavo_order_id=889182001),'Customer QA','Compact reader retains displayed customer');
+select ok((select summary::text not like '%PRIVATE-%' and summary::text not like '%unit_cost%' from latest_printavo_operation_summaries where printavo_order_id=889182001),'Private fields and line costs do not cross the homepage boundary');
+select is((select summary#>>'{lineitems_attributes,0,size_m}' from latest_printavo_operation_summaries where printavo_order_id=889182001),'2','Quantity fallback facts retained');
+select ok(not (select (summary#>'{lineitems_attributes,0}') ? 'size_l' from latest_printavo_operation_summaries where printavo_order_id=889182001),'Irrelevant zero sizes omitted');
+select throws_ok($$select * from printavo_private.fetch_state$$,'42501',null,'App users cannot read or alter worker leases');
+select throws_ok($$select printavo_begin_fetch('2026-12-18T08:00','scheduled','{}')$$,'42501',null,'Only server worker can claim scheduled slots');
+select throws_ok($$select printavo_begin_fetch(null,'manual',null)$$,'22023',null,'Missing context rejected');
+insert into fetch_claims values('manual',printavo_begin_fetch(null,'manual','{}'));
+select ok((select claim ? 'lease' from fetch_claims where name='manual'),'Owner claims a manual fetch');
+select is(printavo_begin_fetch(null,'manual','{}')->>'skip_reason','running','Concurrent manual fetch skips before vendor access');
+select throws_ok($$select printavo_store_fetch_page((select (claim->>'run_id')::uuid from fetch_claims where name='manual'),gen_random_uuid(),'[]')$$,'40001',null,'Wrong lease cannot store data');
+select is((printavo_store_fetch_page((select (claim->>'run_id')::uuid from fetch_claims where name='manual'),(select (claim->>'lease')::uuid from fetch_claims where name='manual'),'[{"id":889182002,"order_nickname":"New QA"}]')->>'stored')::int,1,'New order snapshot stored');
+select is((printavo_store_fetch_page((select (claim->>'run_id')::uuid from fetch_claims where name='manual'),(select (claim->>'lease')::uuid from fetch_claims where name='manual'),'[{"order_nickname":"New QA","id":889182002}]')->>'stored')::int,0,'Identical JSON with reordered keys is not stored again');
+select is((printavo_store_fetch_page((select (claim->>'run_id')::uuid from fetch_claims where name='manual'),(select (claim->>'lease')::uuid from fetch_claims where name='manual'),'[{"id":889182002,"order_nickname":"Changed QA"}]')->>'stored')::int,1,'Changed order creates a new preserved snapshot');
+select throws_ok($$select printavo_store_fetch_page((select (claim->>'run_id')::uuid from fetch_claims where name='manual'),(select (claim->>'lease')::uuid from fetch_claims where name='manual'),'[{"id":"not-an-order"}]')$$,'22023',null,'Malformed vendor identities rejected atomically');
+select ok(printavo_finish_fetch((select (claim->>'run_id')::uuid from fetch_claims where name='manual'),(select (claim->>'lease')::uuid from fetch_claims where name='manual'),true,'{"pages_fetched":1}'),'Lease owner finishes the run');
+select is((select records_seen from sync_runs where id=(select (claim->>'run_id')::uuid from fetch_claims where name='manual')),3,'Fetched count includes unchanged orders');
+select is((select records_upserted from sync_runs where id=(select (claim->>'run_id')::uuid from fetch_claims where name='manual')),2,'Stored count includes changed snapshots only');
+select is(printavo_begin_fetch(null,'manual','{}')->>'skip_reason','cooldown','Immediate refetch shares a one-minute cooldown');
+reset role;
+update printavo_private.fetch_state set last_started_at=now()-interval '2 minutes';
+set local role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+select set_config('request.jwt.claim.sub','',true);
+insert into fetch_claims values('scheduled',printavo_begin_fetch('2026-12-18T08:00','scheduled','{}'));
+select ok((select claim ? 'lease' from fetch_claims where name='scheduled'),'Server credential can claim scheduled slot without a user session');
+select is(printavo_begin_fetch('2026-12-18T08:00','scheduled','{}')->>'skip_reason','already_checked','Repeated delivery of same schedule slot is idempotent');
+select ok(printavo_finish_fetch((select (claim->>'run_id')::uuid from fetch_claims where name='scheduled'),(select (claim->>'lease')::uuid from fetch_claims where name='scheduled'),false,'{"retry_after_ms":3600000}'),'Vendor cooldown is persisted with failed run');
+select is(printavo_begin_fetch('2026-12-18T08:20','scheduled','{}')->>'skip_reason','vendor_cooldown','Future scheduled requests respect vendor Retry-After');
+reset role;
+select is((select count(*) from production_jobs),(select n from production_baseline),'Neutral fetching never creates retained production work');
+update printavo_private.fetch_state set last_started_at=now()-interval '2 minutes',not_before=null;
+set local role service_role;
+insert into fetch_claims values('expired',printavo_begin_fetch('2026-12-18T08:20','scheduled','{}'));
+reset role;
+update printavo_private.fetch_state set lease_expires_at=now()-interval '1 minute',last_started_at=now()-interval '11 minutes';
+set local role service_role;
+insert into fetch_claims values('replacement',printavo_begin_fetch('2026-12-18T08:40','scheduled','{}'));
+reset role;
+select is((select status from sync_runs where id=(select (claim->>'run_id')::uuid from fetch_claims where name='expired')),'failed','Expired worker is recorded as failed');
+set local role service_role;
+select ok(not printavo_finish_fetch((select (claim->>'run_id')::uuid from fetch_claims where name='expired'),(select (claim->>'lease')::uuid from fetch_claims where name='expired'),true,'{}'),'Late worker cannot finish another worker lease');
+reset role;
+set local role anon;
+select throws_ok($$select operations_order_overview()$$,'42501',null,'Anonymous overview execution revoked');
+select throws_ok($$select printavo_begin_fetch(null,'manual','{}')$$,'42501',null,'Anonymous vendor fetching denied');
+reset role;
+select * from finish();
+rollback;

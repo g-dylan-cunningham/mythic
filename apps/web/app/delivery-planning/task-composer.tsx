@@ -53,8 +53,8 @@ export function TaskComposer({ date, locations }: { date: string; locations: Del
     <section className={styles.composer} aria-label="Add delivery task">
       <div className={styles.composerIntro}>
         <p className={styles.eyebrow}>Add delivery task</p>
-        <h2>Plan an errand or client stop</h2>
-        <p>New tasks enter the unscheduled inbox. Choose a day and delivery run when they are ready.</p>
+        <h2>Plan an errand, pickup, or client visit</h2>
+        <p>For customer deliveries, choose a saved Printavo order above. Independent tasks enter the unscheduled inbox.</p>
       </div>
       <div className={styles.composerBody}>
         {/* Controlled draft fields also serve favorite actions; only createAction clears them. */}
@@ -66,7 +66,7 @@ export function TaskComposer({ date, locations }: { date: string; locations: Del
             <label className={`${styles.label} ${styles.salespersonField}`}>Salesperson <span>optional</span><input className={fieldClass} name="salesperson" maxLength={150} placeholder="Who is involved?" value={salesperson} onChange={(event) => setSalesperson(event.target.value)} /></label>
             <label className={`${styles.label} ${styles.detailsField}`}>Other details<textarea className={fieldClass} name="details" rows={1} maxLength={2000} placeholder="Materials, timing, contact, or instructions…" value={details} onChange={(event) => setDetails(event.target.value)} /></label>
             <label className={`${styles.label} ${styles.addressField}`}>Address <span>{type === "delivery" ? "required for delivery" : "full address when provided"}</span><DeliveryAddressInput value={address} onChange={(value) => { setAddress(value); setSelectedLocation(""); }} required={type === "delivery"} helpId="task-address-help" /></label>
-            <label className={`${styles.label} ${styles.typeField}`}>Type<select className={fieldClass} name="type" value={type} onChange={(event) => setType(event.target.value)}><option value="errand">Errand</option><option value="pickup">Pickup</option><option value="sales">Sales visit</option><option value="delivery">Delivery</option></select></label>
+            <label className={`${styles.label} ${styles.typeField}`}>Type<select className={fieldClass} name="type" value={type} onChange={(event) => setType(event.target.value)}><option value="errand">Errand</option><option value="pickup">Pickup</option><option value="sales">Sales visit</option></select></label>
             <PendingSubmitButton className={`${primaryClass} ${styles.addTask}`} disabled={saving || creating} pendingLabel="Adding…">+ Add to inbox</PendingSubmitButton>
           </div>
           <div className={styles.favoritesRow}>

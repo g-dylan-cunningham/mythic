@@ -70,17 +70,28 @@ export type PrintavoOrdersResponse = {
 
 type PrintavoJsonRequestOptions = {
   maxRetries?: number;
+  requestTimeoutMs?: number;
+  maxRetryDelayMs?: number;
   retryBaseDelayMs?: number;
 };
 
-class PrintavoHttpError extends Error {
+export class PrintavoHttpError extends Error {
+  readonly status: number;
+  readonly body: unknown;
+  readonly url: string;
+  readonly retryDelayMs: number | null;
   constructor(
     message: string,
-    readonly status: number,
-    readonly body: unknown,
-    readonly url: string,
+    status: number,
+    body: unknown,
+    url: string,
+    retryDelayMs: number | null = null,
   ) {
     super(message);
+    this.status = status;
+    this.body = body;
+    this.url = url;
+    this.retryDelayMs = retryDelayMs;
   }
 }
 
@@ -253,6 +264,8 @@ export async function fetchPrintavoJson<T>(
   url: URL,
   {
     maxRetries = 3,
+    requestTimeoutMs,
+    maxRetryDelayMs,
     retryBaseDelayMs = 1500,
   }: PrintavoJsonRequestOptions = {},
 ): Promise<T> {
@@ -266,6 +279,7 @@ export async function fetchPrintavoJson<T>(
           Accept: "application/json",
         },
         cache: "no-store",
+        ...(requestTimeoutMs ? { signal: AbortSignal.timeout(requestTimeoutMs) } : {}),
       });
       const body = await readResponseBody(response);
 
@@ -281,12 +295,19 @@ export async function fetchPrintavoJson<T>(
           response.status,
           body,
           `${url.origin}${url.pathname}`,
+          response.status === 429 ? retryAfterMs(response.headers.get("retry-after")) : null,
         );
       }
 
       const requestedDelay = retryAfterMs(response.headers.get("retry-after"));
       const fallbackDelay = retryBaseDelayMs * 2 ** attempt;
       const delayMs = requestedDelay ?? fallbackDelay;
+
+      // Scheduled workers must respect their execution budget. A long vendor
+      // Retry-After ends this run; the next scheduled check can try again.
+      if (maxRetryDelayMs !== undefined && delayMs > maxRetryDelayMs) {
+        throw new PrintavoHttpError("Printavo requested a longer cooldown.", response.status, null, `${url.origin}${url.pathname}`, delayMs);
+      }
 
       console.warn("[printavo] retrying request after rate limit/server error", {
         attempt: attempt + 1,
@@ -455,12 +476,18 @@ export async function fetchPrintavoOrdersPage({
   page,
   perPage,
   retryBaseDelayMs,
+  maxRetries,
+  requestTimeoutMs,
+  maxRetryDelayMs,
   sortColumn = "custom_created_at",
 }: {
   direction?: "asc" | "desc";
   page: number;
   perPage: number;
   retryBaseDelayMs?: number;
+  maxRetries?: number;
+  requestTimeoutMs?: number;
+  maxRetryDelayMs?: number;
   sortColumn?: string;
 }) {
   const config = getPrintavoConfig();
@@ -479,6 +506,9 @@ export async function fetchPrintavoOrdersPage({
 
   return fetchPrintavoJson<PrintavoOrdersResponse>(url, {
     retryBaseDelayMs,
+    maxRetries,
+    requestTimeoutMs,
+    maxRetryDelayMs,
   });
 }
 
@@ -630,4 +660,4 @@ export async function getPrintavoSalesReport({
     };
   }
 }
-import { apparelOrderingRollout } from "@/lib/apparel-ordering/rollout";
+import { apparelOrderingRollout } from "../apparel-ordering/rollout.ts";

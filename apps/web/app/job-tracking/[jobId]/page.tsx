@@ -8,10 +8,14 @@ import { displayDeparture } from "@/lib/delivery/planning";
 import { ActivityTimeline } from "../activity-timeline";
 import { getSavedPrintavoOrders } from "@/lib/delivery/printavo-orders";
 import { SavedOrderContext } from "../saved-order-context";
+import { getCurrentProfile } from "@/lib/auth/current-profile";
+import { canViewOrderDetails } from "@/lib/features/feature-flags";
+import { orderDetailHref } from "@/lib/delivery/order-links";
 import styles from "../tracking.module.css";
 
 export default async function JobTrackingDetail({ params, searchParams }: { params: Promise<{ jobId: string }>; searchParams: Promise<{ page?: string }> }) {
   const { jobId } = await params;
+  const { profile } = await getCurrentProfile();
   if (!z.uuid().safeParse(jobId).success) notFound();
   const page = searchPage((await searchParams).page);
   const client = await createClient();
@@ -24,6 +28,7 @@ export default async function JobTrackingDetail({ params, searchParams }: { para
   const saved = job.printavo_order_id ? await getSavedPrintavoOrders(client, job.printavo_order_id) : null;
   return <>
     <Link className={styles.link} href="/job-tracking">← Find another job</Link>
+    {job.printavo_order_id && canViewOrderDetails(profile) ? <p><Link className={styles.link} href={orderDetailHref(job.printavo_order_id)}>Open order #{job.visual_id || job.printavo_order_id} →</Link></p> : null}
     <header className={styles.header}><div><p className={styles.eyebrow}>Job Tracking / Delivery progress</p><h1>{job.overview}</h1><p className={styles.muted}>{job.customer_name}{job.visual_id ? ` · Invoice #${job.visual_id}` : ""}</p><span className={styles.badge} data-status={job.status}>{words(job.status)}</span></div></header>
     <section className={styles.summary} aria-label="Current delivery status">
       <article className={styles.panel}><h2>Destination</h2><p>{job.address || "Checklist task · no destination"}</p>{job.zone ? <p className={styles.muted}>Zone {job.zone}</p> : null}{job.address_error ? <p>{job.address_error}</p> : null}{job.contact_name || job.contact_phone ? <p className={styles.muted}>Contact: {job.contact_name} {job.contact_phone}</p> : null}</article>

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 const container = process.env.MYTHIC_LOCAL_DB_CONTAINER || "supabase_db_mythic";
 const database = process.env.MYTHIC_DELIVERY_LOCAL_DATABASE || "postgres";
-for (const suite of ["delivery_desk.test.sql", "delivery_runs.test.sql", "audit_activity.test.sql", "delivery_printavo.test.sql"]) {
+for (const suite of ["delivery_desk.test.sql", "delivery_runs.test.sql", "audit_activity.test.sql", "delivery_printavo.test.sql", "order_detail.test.sql", "operations_fetch.test.sql", "printavo_fetch_report.test.sql"]) {
   const sql = readFileSync(new URL(`../supabase/tests/${suite}`, import.meta.url), "utf8");
 
   try {

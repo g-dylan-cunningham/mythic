@@ -1,0 +1,70 @@
+.shell { flex: 1; }
+.container { max-width: 1280px; margin: auto; padding: 28px 28px 60px; }
+.breadcrumbs { display: flex; flex-wrap: wrap; gap: 22px; margin-bottom: 26px; font-size: 12px; color: #8f4736; }
+.breadcrumbs a:hover { text-decoration: underline; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
+.eyebrow { font: 650 10px/1.7 var(--font-geist-mono), monospace; letter-spacing: .16em; text-transform: uppercase; color: #68747b; }
+.header h1 { margin: 6px 0 10px; font: 700 clamp(29px,3.5vw,43px)/1.12 Georgia,serif; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.subtitle { font-size: 14px; color: #64727a; }
+.freshness { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 13px 0; border-block: 1px solid #daddd3; color: #68747b; font-size: 11px; }
+.summary { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin: 24px 0; background: #fff; border: 1px solid #dedfd8; border-radius: 6px; }
+.summary > div { min-width: 0; padding: 20px; }
+.summary > div + div { border-left: 1px solid #e4e5de; }
+.summary h2,.deliveryFields dt { margin-bottom: 10px; color: #67747b; font-size: 11px; font-weight: 600; }
+.summary p { margin-top: 9px; }
+.panel { min-width: 0; margin: 24px 0; padding: 24px; background: #fff; border: 1px solid #dedfd8; border-radius: 6px; scroll-margin-top: 20px; }
+.panelHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.panelHeader h2 { font: 700 27px/1.2 Georgia,serif; letter-spacing: -.025em; margin-top: 4px; }
+.deliveryFields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 25px; margin-bottom: 24px; }
+.deliveryFields dd { font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.deliveryFields p { margin-top: 6px; }
+.muted { color: #68747b; font-size: 12px; line-height: 1.75; }
+.muted a,.success a { color: #9f4836; text-decoration: underline; text-underline-offset: 3px; }
+.button,.primary { display: inline-flex; align-items: center; justify-content: center; min-height: 39px; padding: 9px 14px; border: 1px solid #d5d8d0; border-radius: 5px; background: #fff; font-size: 12px; font-weight: 650; color: #36444c; cursor: pointer; }
+.primary { background: #bc4633; border-color: #bc4633; color: #fff; }
+.button:hover { background: #f7f7f1; }
+.primary:hover { background: #a43d2d; }
+.button:disabled,.primary:disabled { opacity: .5; cursor: not-allowed; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.warning,.success { padding: 13px 16px; margin: 16px 0; border: 1px solid #e6d7b8; border-radius: 5px; background: #fff8e8; color: #815c2a; font-size: 12px; line-height: 1.75; }
+.success { border-color: #ceded0; background: #f0f7ee; color: #386246; }
+.scheduleForm { display: grid; gap: 15px; max-width: 850px; margin-top: 20px; padding-top: 20px; border-top: 1px solid #e1e3da; }
+.scheduleForm label { display: grid; gap: 8px; font-size: 12px; font-weight: 600; }
+.scheduleForm input,.scheduleForm select { width: 100%; min-width: 0; background: #fff; color: #28343b; border: 1px solid #cfd6cd; border-radius: 5px; padding: 11px; font-size: 13px; font-weight: 400; }
+.formGrid { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; }
+.textButton { text-decoration: underline; font-weight: 650; cursor: pointer; }
+.tableScroll { overflow-x: auto; margin-top: 20px; }
+.lines { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+.lines th { font-size: 11px; color: #68747b; background: #faf9f5; padding: 12px; font-weight: 550; }
+.lines td { padding: 16px 12px; border-top: 1px solid #e4e5df; vertical-align: top; line-height: 1.7; min-width: 100px; }
+.lines td:first-child { min-width: 180px; }
+.lines p { color: #68747b; margin-top: 5px; }
+.sources { margin-top: 26px; color: #68747b; font-size: 12px; line-height: 1.8; }
+.sources summary { cursor: pointer; width: fit-content; }
+.sources section { padding: 15px 0; border-bottom: 1px solid #dedfd8; }
+.sources h3 { font-weight: 650; color: #35434b; }
+.sources ul { margin-top: 7px; }
+.shell :is(button,a,input,select,summary,textarea):focus-visible { outline: 2px solid #b94c37; outline-offset: 3px; }
+@media(max-width:760px) { .container { padding: 22px 16px 40px; } .header { align-items: flex-start; flex-direction: column; } .summary { grid-template-columns: 1fr 1fr; } .summary > div:nth-child(3) { border-left: 0; } .summary > div:nth-child(n+3) { border-top: 1px solid #e4e5de; } .panel { padding: 19px 16px; } .deliveryFields { grid-template-columns: 1fr; gap: 20px; } .formGrid { grid-template-columns: 1fr; } }
+
+.accordion { padding: 0; }
+.accordionSummary { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 24px; list-style: none; cursor: pointer; }
+.accordionSummary::-webkit-details-marker { display: none; }
+.accordionSummary h2 { font: 700 25px/1.2 Georgia,serif; letter-spacing: -.02em; }
+.accordionSummary p { margin-top: 7px; }
+.chevron { flex: 0 0 auto; color: #69777c; font-size: 23px; transition: transform .15s; }
+.accordion[open] > summary .chevron { transform: rotate(180deg); }
+.accordion[open] > summary { border-bottom: 1px solid #e4e5df; }
+.accordionBody { padding: 22px 24px; min-width: 0; }
+.sectionControls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-top: 22px; }
+.commentForm { display: grid; gap: 12px; }
+.commentForm label { font-size: 12px; font-weight: 650; }
+.commentForm textarea { width: 100%; resize: vertical; min-height: 96px; border: 1px solid #cfd6cd; border-radius: 5px; padding: 12px; color: #28343b; background: #fff; font-size: 13px; line-height: 1.7; }
+.commentsList { display: grid; gap: 0; margin-top: 26px; }
+.comment { padding: 22px 0; border-top: 1px solid #e4e5df; scroll-margin-top: 25px; }
+.comment header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 13px; }
+.comment header strong { font-size: 13px; }
+.comment time { font-size: 11px; color: #68747b; }
+.commentBody { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.8; margin-bottom: 12px; }
+.comment .textButton { font-size: 11px; color: #934635; }
+@media(max-width:760px) { .accordionSummary { padding: 19px 16px; } .accordionBody { padding: 19px 16px; } .accordionSummary h2 { font-size: 23px; } }

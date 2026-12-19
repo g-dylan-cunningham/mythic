@@ -505,3 +505,6 @@
 .runCardSummary .runDrivingLine { margin-top:6px; color:#426558; font-size:12px; font-weight:650; }
 .googleAttribution { margin-left:4px; color:#7c8782; font-size:9px; font-weight:500; white-space:nowrap; }
 .estimateRetry { border:0; background:transparent; padding:2px 3px; color:var(--desk-red); text-decoration:underline; font:inherit; font-size:11px; cursor:pointer; }
+
+.orderTitleLink:hover { color: var(--desk-red); text-decoration: underline; text-underline-offset: 3px; }
+.plannerJob:target { outline: 2px solid #bc4633; outline-offset: 3px; scroll-margin-top: 25px; }

@@ -11,8 +11,8 @@ export function PricingTool({ userId }: { userId: string }) {
   const [service, setService] = useState<Service>("print");
   return <main className={styles.tool}>
     <div className={styles.shell}>
-      <Link href="/dashboard" className={styles.back}>← Dashboard</Link>
-      <header className={styles.heading}><p>MYTHIC PRESS · PRICING TOOLS</p><h1>Price your next project.</h1><span>Build an estimate, compare options, and share a quote.</span></header>
+      <Link href="/dashboard" className={styles.back}>← Order Desk</Link>
+      <header className={styles.heading}><p>MYTHIC / PRICING</p><h1>Price your next project.</h1><span>Build an estimate, compare options, and share a quote.</span></header>
       <nav aria-label="Pricing services" className={styles.tabs}>
         {(Object.keys(serviceLabels) as Service[]).map(key => <button key={key} type="button" aria-pressed={key === service} onClick={() => setService(key)}>{serviceLabels[key]}</button>)}
       </nav>

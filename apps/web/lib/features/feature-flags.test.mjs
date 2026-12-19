@@ -4,6 +4,8 @@ import {
   canAccessFeatureWithFlags,
   dashboardTools,
   canImportPrintavoDelivery,
+  canViewOrderDetails,
+  canAccessFeature,
 } from "./feature-flags.ts";
 
 const activeFlags = {
@@ -14,9 +16,18 @@ const activeFlags = {
   apparelOrdering: true,
   operationalReports: true,
   printavoFetching: true,
+  printavoScheduledFetching: false,
   productionSuite: true,
   ssInventory: true,
 };
+
+test("background Printavo fetching needs its own flag even with retained features enabled", () => {
+  for (const role of ["owner", "admin", "staff", "customer"]) {
+    const account = profile({ role });
+    assert.equal(canAccessFeatureWithFlags(account, "printavoScheduledFetching", activeFlags), false);
+    assert.equal(canAccessFeatureWithFlags(account, "printavoScheduledFetching", { ...activeFlags, printavoScheduledFetching: true }), role === "owner" || role === "admin");
+  }
+});
 
 test("saved Printavo delivery import is internal and follows the delivery flag without enabling vendor fetching", () => {
   for (const role of ["owner", "admin", "staff"]) assert.equal(canImportPrintavoDelivery(profile({ role }), activeFlags), true);
@@ -35,6 +46,16 @@ function profile(overrides = {}) {
     ...overrides,
   };
 }
+
+test("shared order details allow internal delivery staff without granting raw order access", () => {
+  assert.equal(canViewOrderDetails(profile(), activeFlags), true);
+  assert.equal(canAccessFeatureWithFlags(profile(), "printavoFetching", activeFlags), false);
+  assert.equal(canViewOrderDetails(profile({ role: "customer" }), activeFlags), false);
+  assert.equal(canViewOrderDetails(profile({ is_active: false }), activeFlags), false);
+  assert.equal(canViewOrderDetails(profile(), { ...activeFlags, deliveryDesk: false }), false);
+  assert.equal(canViewOrderDetails(profile({ role: "owner" }), { ...activeFlags, deliveryDesk: false }), true);
+  assert.equal(canViewOrderDetails(profile({ role: "owner" }), { ...activeFlags, deliveryDesk: false, printavoFetching: false }), false);
+});
 
 test("sales staff can use S&S inventory but not admin Printavo fetching", () => {
   const salesProfile = profile();
@@ -133,11 +154,16 @@ test("inactive accounts cannot access enabled tools", () => {
   );
 });
 
-test("dashboard catalog contains only the active rollout tools", () => {
+test("tool catalog retains entries while configured availability filters navigation and access", () => {
   assert.deepEqual(
     dashboardTools.map((tool) => tool.feature),
     ["pricing", "deliveryDesk", "jobTracking", "auditReview", "ssInventory", "printavoFetching"],
   );
+  for (const role of ["owner", "admin", "staff", "customer"]) {
+    const account = profile({ role });
+    assert.equal(canAccessFeature(account, "ssInventory"), false);
+    assert.equal(dashboardTools.filter(tool => canAccessFeature(account, tool.feature)).some(tool => tool.feature === "ssInventory"), false);
+  }
 });
 
 test("pricing is available to every active role, department and authority", () => {

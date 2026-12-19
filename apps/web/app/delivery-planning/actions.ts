@@ -49,6 +49,7 @@ function routeDate(form: FormData) {
 export async function createTask(_previous: TaskActionState, form: FormData): Promise<TaskActionState> {
   const { supabase, user } = await access();
   routeDate(form);
+  if (input(form, "type") === "delivery") return { error: true, message: "Choose a saved Printavo order for a customer delivery. Use this form for errands, pickups, and sales visits." };
   const parsed = deliveryTaskSchema.safeParse({
     overview: input(form, "overview"), address: input(form, "address"),
     salesperson: input(form, "salesperson"), details: input(form, "details"),
@@ -83,6 +84,18 @@ export async function createPrintavoDeliveryJob(_previous: PrintavoDeliveryState
   const parsed = printavoDeliverySchema.safeParse({ orderId: input(form, "order_id"), overview: input(form, "overview"),
     address: input(form, "address"), salesperson: input(form, "salesperson"), details: input(form, "details"), type: input(form, "type") });
   if (!parsed.success) return { error: true, message: `${parsed.error.issues.find(issue => issue.path[0] === "address")?.message || "Check the order and delivery details."} Your draft is still here.` };
+  // Optional direct scheduling from the order page. Validate before creating a
+  // stop, so an invalid run never leaves a new unscheduled delivery behind.
+  const requestedRun = input(form, "route_id");
+  let routeId: string | null = null;
+  if (requestedRun) {
+    if (!uuidSchema.safeParse(requestedRun).success) return { error: true, message: "Choose an available delivery run." };
+    const run = await supabase.from("delivery_routes").select("id,delivery_date").eq("id", requestedRun).maybeSingle();
+    if (run.error || !run.data || run.data.delivery_date < businessDate()) return { error: true, message: "This run is unavailable or in the past. Choose another run." };
+    const preference = await supabase.from("delivery_requests").select("status,selection").eq("order_id", parsed.data.orderId).maybeSingle();
+    if (preference.error || preference.data?.status === "pending" || preference.data?.selection === "pickup") return { error: true, message: "Resolve the customer’s pickup/delivery preference before scheduling delivery." };
+    routeId = run.data.id;
+  }
   // Reload the authorized saved order: browser fields never supply source identity,
   // customer, invoice, or import provenance. This path makes no Printavo API call.
   const saved = await getSavedPrintavoOrders(supabase, parsed.data.orderId);
@@ -98,15 +111,21 @@ export async function createPrintavoDeliveryJob(_previous: PrintavoDeliveryState
     ...mapped, address: parsed.data.address, salesperson_name: parsed.data.salesperson || null,
     other_details: parsed.data.details || null, created_by: user.id,
     legacy: { printavo_import: { fetched_at: order.fetched_at, due_date: order.due_date, status: order.status_name, shipping_address: order.address } },
-  }).select("id").single();
+  }).select("id,updated_at").single();
   if (result.error?.code === "23505") {
     const existing = await supabase.from("delivery_stops").select("id").eq("printavo_order_id", order.order_id).maybeSingle();
     if (existing.data) return { jobId: existing.data.id, message: `Invoice #${order.visual_id} was already added. Its existing delivery was kept.` };
   }
   if (result.error || !result.data) return { error: true, message: "The delivery could not be saved. Your draft is still here; try again." };
+  // Use the same transactional dispatch checks as the planner, including the
+  // latest customer preference. If dispatch fails after creation, retain one
+  // recoverable inbox job and make that outcome explicit instead of duplicating.
+  const scheduled = routeId ? await moveDeliveryJobs([{ id: result.data.id, route_id: routeId, updated_at: result.data.updated_at }]) : null;
   revalidatePath("/delivery-planning", "layout");
   revalidatePath("/job-tracking");
-  return { jobId: result.data.id, message: `Invoice #${order.visual_id} added to the unscheduled inbox · Zone ${mapped.zone}. Choose a day and run to schedule it.` };
+  revalidatePath(`/orders/${order.order_id}`);
+  if (scheduled?.error) return { error: true, jobId: result.data.id, created: true, message: `The delivery was saved to the unscheduled inbox, but scheduling did not finish. ${scheduled.message}` };
+  return { jobId: result.data.id, created: true, message: routeId ? `Invoice #${order.visual_id} scheduled for delivery · Zone ${mapped.zone}.` : `Invoice #${order.visual_id} added to the unscheduled inbox · Zone ${mapped.zone}. Choose a day and run to schedule it.` };
 }
 
 export async function saveFavorite(_previous: LocationActionState, form: FormData): Promise<LocationActionState> {

@@ -22,7 +22,7 @@ The implementation was reconstructed from the supplied `LOGIC-AND-DATA.md`,
 `pricing-tables.json`, and `calculation-fixtures.json`. The archive source was
 not accessible to the coding environment, so this is a native Mythic UI using
 the supplied formulas and rates, rather than a byte-for-byte component port.
-It uses the app's dark/emerald styling and a text Mythic Press wordmark in
+It uses the tan desk styling and a text Mythic Press wordmark in
 exports. The original portal's raster logo and CSS are not included.
 
 Unlike the original reference snapshot, the imported pricing tables are the
