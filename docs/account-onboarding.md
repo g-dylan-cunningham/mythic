@@ -49,6 +49,16 @@ Providers**. The wording can vary slightly with dashboard updates.
    A unique passphrase is fine. Do not add a different composition policy without
    updating the app's guidance and testing setup/recovery.
 
+The password form shows those rules before entry, updates its checklist while
+typing, and disables saving until the confirmation matches. All-space passwords
+and reusing the entered current password are rejected. Comparison is exact:
+spaces in a passphrase are not trimmed. Server validation remains in place too.
+For this pilot, the additional Secure password change / Require current password
+provider switches may stay off: Mythic verifies the current password through Auth
+before a signed-in change, and setup/recovery requires its email token. Test any
+later provider-policy changes against both flows. Leaked-password protection
+requires Supabase Pro or above; it is not a prerequisite for this Free-plan pilot.
+
 Do not turn public signup back on to solve an invitation problem. Admin-created
 invitations are the intended admission path. Account setup/recovery requests
 never call `signUp` or create users.

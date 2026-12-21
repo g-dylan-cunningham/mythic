@@ -14,6 +14,16 @@
 .form { display:grid;gap:17px;margin-top:22px; }
 .form label { display:grid;gap:8px;font-size:13px;font-weight:650; }
 .form input { width:100%;min-width:0;min-height:44px;border:1px solid #cfd5cb;border-radius:5px;background:#fff;padding:11px;font-size:15px;color:#2c3439; }
+.passwordRules { padding:16px;border:1px solid #deddd0;border-radius:6px;background:#faf8ef;font-size:13px;line-height:1.7; }
+.passwordRules strong { display:block;margin-bottom:8px;color:#343d41;font-size:14px; }
+.passwordRules ul { display:grid;gap:5px;list-style:none;padding:0;margin:0; }
+.passwordRules li { color:#657178; }
+.passwordRules li[data-met=true] { color:#315f3c; }
+.passwordRules p { margin-top:10px;color:#657178; }
+.form input[aria-invalid=true] { border-color:#b74431; }
+.fieldError,.fieldSuccess { margin:0;font-size:13px;line-height:1.65; }
+.fieldError { color:#a33727; }
+.fieldSuccess { color:#315f3c; }
 .primary { display:inline-flex;justify-content:center;align-items:center;min-height:44px;width:fit-content;padding:11px 17px;border:1px solid #bc4431;border-radius:5px;background:#bc4431;color:#fff;font-size:14px;font-weight:650;cursor:pointer; }
 .primary:hover { background:#a53b2b; }
 .primary:disabled { opacity:.6;cursor:wait; }

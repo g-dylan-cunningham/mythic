@@ -5,7 +5,7 @@ Done means implemented and verified locally. Hosted migration/deployment and
 employee acceptance are separate: the last shared hosted dry run listed only
 `20261220135929_employee_order_access_run_names.sql` as pending.
 
-The current implementation passed 188 application tests, 353 database assertions,
+The current implementation passed 192 application tests, 353 database assertions,
 all 37 database/application stage-mapping comparisons, lint, TypeScript, and
 production and retained-feature build checks. Browser checks cover combined
 search/return, source labels, salesperson-association controls, paid-status review,

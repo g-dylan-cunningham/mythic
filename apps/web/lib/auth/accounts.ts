@@ -1,11 +1,15 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ACCOUNT_PASSWORD_RULES } from '../../config/accounts.ts';
+import { passwordFeedback } from './password-validation.ts';
 
 export type AccountFormState = { message:string; error?:boolean; saved?:boolean; linkUsed?:boolean; signOutWarning?:boolean };
-export function passwordError(password:unknown, confirmation:unknown):string|null {
+export function passwordError(password:unknown, confirmation:unknown,currentPassword?:string):string|null {
   const {minLength,maxLength}=ACCOUNT_PASSWORD_RULES;
   if (typeof password!=='string' || password.length<minLength || password.length>maxLength) return `Use a password between ${minLength} and ${maxLength} characters.`;
+  const feedback=passwordFeedback(password,typeof confirmation==='string'?confirmation:'',currentPassword);
+  if (!feedback.hasContent) return 'Use a password with at least one non-space character.';
   if (password!==confirmation) return 'The passwords do not match.';
+  if (!feedback.different) return 'Choose a password different from your current password.';
   return null;
 }
 export function accountLink(token:unknown, type:unknown):{token_hash:string;type:'invite'|'recovery'}|null {
@@ -53,7 +57,7 @@ export async function setPasswordFromLink(client:SupabaseClient, form:FormData):
   }
 }
 export async function changeOwnPassword(sessionClient:SupabaseClient, passwordClient:SupabaseClient, form:FormData):Promise<AccountFormState> {
-  const validation=passwordError(form.get('password'),form.get('confirmation'));
+  const validation=passwordError(form.get('password'),form.get('confirmation'),typeof form.get('current_password')==='string'?String(form.get('current_password')):undefined);
   if (validation) return {error:true,message:validation};
   const currentPassword=form.get('current_password');
   if (typeof currentPassword!=='string' || !currentPassword || currentPassword.length>1024) return {error:true,message:'Enter your current password.'};
