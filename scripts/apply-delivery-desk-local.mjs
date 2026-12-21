@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 // Intentionally local Docker only. This never reads a linked Supabase target.
 const container = process.env.MYTHIC_LOCAL_DB_CONTAINER || "supabase_db_mythic";
 const database = process.env.MYTHIC_DELIVERY_LOCAL_DATABASE || "postgres";
-const migrations = [["20261130131640", "delivery_desk_foundation"], ["20261209143648", "delivery_multiple_runs"], ["20261210171830", "audit_activity_foundation"], ["20261211194024", "delivery_printavo_saved_orders"], ["20261218151032", "order_detail_sections_comments"], ["20261218200356", "operations_order_summary"], ["20261218200826", "printavo_fetch_coordination"], ["20261218213424", "printavo_fetch_report"]];
+const migrations = [["20261130131640", "delivery_desk_foundation"], ["20261209143648", "delivery_multiple_runs"], ["20261210171830", "audit_activity_foundation"], ["20261211194024", "delivery_printavo_saved_orders"], ["20261218151032", "order_detail_sections_comments"], ["20261218200356", "operations_order_summary"], ["20261218200826", "printavo_fetch_coordination"], ["20261218213424", "printavo_fetch_report"], ["20261219142609", "printavo_fetch_coverage_audit"], ["20261220135929", "employee_order_access_run_names"], ["20261220144224", "operations_workspace_queries"], ["20261220222611", "configurable_order_aging"]];
 for (const [version, name] of migrations) {
   const sql = readFileSync(new URL(`../supabase/migrations/${version}_${name}.sql`, import.meta.url), "utf8");
   const encoded = Buffer.from(sql).toString("base64");

@@ -32,7 +32,7 @@ export async function copyImage(options: Snapshot[]) {
   const lines: { text: string; heading?: boolean }[] = [{ text: "MYTHIC PRESS", heading: true }, { text: "Your merchandise estimate" }];
   // Wrap measured text before sizing the canvas so long project names are preserved.
   const add = (text: string, heading = false) => {
-    context.font = heading ? "bold 26px Arial" : "20px Arial";
+    context.font = heading ? "bold 26px Georgia" : "20px Arial";
     let line = "";
     for (const character of text) {
       if (context.measureText(line + character).width > 780 && line) { lines.push({ text: line, heading }); line = ""; }
@@ -47,10 +47,10 @@ export async function copyImage(options: Snapshot[]) {
   }
   add(""); add("Estimate only. Artwork, availability, shipping and taxes require confirmation.");
   canvas.width = 900; canvas.height = 80 + lines.length * 36;
-  context.fillStyle = "#101412"; context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = "#f2f0e9"; context.fillRect(0, 0, canvas.width, canvas.height);
   lines.forEach((line, index) => {
-    context.font = line.heading ? "bold 26px Arial" : "20px Arial";
-    context.fillStyle = line.heading ? "#7ee2b8" : "#f4f4f4";
+    context.font = line.heading ? "bold 26px Georgia" : "20px Arial";
+    context.fillStyle = line.heading ? "#a33e2c" : "#282e34";
     context.fillText(line.text, 50, 60 + index * 36);
   });
   const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Unable to create PNG.")), "image/png"));

@@ -19,25 +19,22 @@ const OVERVIEW_LIMIT = 500;
 const syncSchema = z.object({ started_at: z.string(), finished_at: z.string().nullable(), status: z.string(), records_seen: z.number(), coverage_limited: z.boolean().nullable().optional() });
 const overviewSchema = z.object({ rows: z.array(z.object({ payload: z.unknown(), fetched_at: z.string(), printavo_order_id: z.number() })), total_saved: z.number().int().nonnegative(), latest_run: syncSchema.nullable(), last_success: syncSchema.nullable() });
 
-// Only header facts cross the DB boundary on initial load, never full payloads.
-const ORDER_SUMMARY_COLUMNS = "printavo_order_id,fetched_at,id:payload->id,visual_id:payload->visual_id,order_nickname:payload->order_nickname,customer:payload->customer,due_date:payload->due_date,orderstatus:payload->orderstatus,orderstatus_id:payload->orderstatus_id,stats:payload->stats,amount_paid:payload->amount_paid,amount_outstanding:payload->amount_outstanding,updated_at:payload->updated_at";
-
+// Authorized, allowlisted order facts; raw payload RLS stays unchanged.
 export async function getOperationsOrderSummary(client: SupabaseClient, orderId: number) {
-  const result = await client.from("latest_printavo_order_payloads")
-    .select(ORDER_SUMMARY_COLUMNS).eq("printavo_order_id", orderId).maybeSingle<PrintavoOrder & { printavo_order_id: number; fetched_at: string }>();
+  const result = await client.rpc("operations_order_details", { p_order_id: orderId, p_lines: false });
   if (result.error) return { ok: false as const, data: null };
-  const row = result.data;
+  const row = result.data as (PrintavoOrder & { printavo_order_id: number; fetched_at: string; last_checked_at?: string | null }) | null;
   if (!row) return { ok: true as const, data: null };
   if (row.id !== orderId || row.printavo_order_id !== orderId) return { ok: false as const, data: null };
-  return { ok: true as const, data: { order: summarizeOperationsOrderFacts(row, row.fetched_at) } };
+  const order = summarizeOperationsOrderFacts(row, row.fetched_at);
+  for (const source of [order.stageSource,order.paymentSource,order.dueSource]) source.checkedAt = row.last_checked_at;
+  return { ok: true as const, data: { order, checkedAt: row.last_checked_at ?? null } };
 }
 
 export async function getOperationsOrderLines(client: SupabaseClient, orderId: number) {
-  const result = await client.from("latest_printavo_order_payloads")
-    .select("printavo_order_id,fetched_at,lineitems_attributes:payload->lineitems_attributes")
-    .eq("printavo_order_id", orderId).maybeSingle<Pick<PrintavoOrder, "lineitems_attributes"> & { printavo_order_id: number; fetched_at: string }>();
+  const result = await client.rpc("operations_order_details", { p_order_id: orderId, p_lines: true });
   if (result.error) return { ok: false as const, data: null };
-  const row = result.data;
+  const row = result.data as (Pick<PrintavoOrder, "lineitems_attributes"> & { printavo_order_id: number; fetched_at: string }) | null;
   if (!row) return { ok: true as const, data: null };
   if (row.printavo_order_id !== orderId || row.lineitems_attributes != null && !Array.isArray(row.lineitems_attributes)) return { ok: false as const, data: null };
   const payload: PrintavoOrder = { id: orderId, lineitems_attributes: row.lineitems_attributes };

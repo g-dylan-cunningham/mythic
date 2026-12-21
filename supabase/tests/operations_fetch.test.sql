@@ -20,7 +20,7 @@ select ok((select not prosecdef from pg_proc where oid='operations_order_overvie
 set local role authenticated;
 select set_config('request.jwt.claim.sub','fd181218-0000-4000-8000-000000000502',true);
 select is((select count(*)::int from latest_printavo_operation_summaries),0,'Staff cannot read commercial summaries');
-select is((operations_order_overview()->>'total_saved')::int,0,'Overview aggregate does not leak raw order count to staff');
+select ok((operations_order_overview()->>'total_saved')::int>0,'Employees can read the order overview without raw access');
 select throws_ok($$select printavo_begin_fetch(null,'manual','{}')$$,'42501',null,'Staff cannot start vendor fetching');
 select set_config('request.jwt.claim.sub','fd181218-0000-4000-8000-000000000503',true);
 select throws_ok($$select printavo_begin_fetch(null,'manual','{}')$$,'42501',null,'Inactive owners cannot start fetching');

@@ -1,38 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import type { DeliveryStop, RoutePlan } from "@/lib/delivery/data";
-import { hasVerifiedDestination, isDate, nextRouteDate } from "@/lib/delivery/policy";
+import { hasVerifiedDestination, isDate } from "@/lib/delivery/policy";
+import { defaultScheduleDate, preferredRunId } from "@/lib/delivery/standard-schedule";
 import { displayDay, displayDeparture, revealPlanningDate, shiftDate, type JobMove, type PlannerActionState } from "@/lib/delivery/planning";
 import { archiveDeliveryJob, deleteEmptyDeliveryRun, moveDeliveryJobs, setDeliveryLoaded } from "./actions";
 import { orderDetailHref } from "@/lib/delivery/order-links";
 import { StopDetails } from "./stop-card";
 import { VerifyAddressButton } from "./verify-address-button";
 import { RunEditor } from "./run-editor";
+import { DeliveryDateChoices } from "./delivery-date-choices";
 import { RunMap } from "./run-map";
 import { InlineRunField } from "./inline-run-field";
 import { RunDrivingEstimate } from "./run-driving-estimate";
 import { compareRunStops } from "@/lib/delivery/run-summary";
 import styles from "./delivery-desk.module.css";
 
-type Props = { date: string; today: string; days: string[]; view: "week" | "day"; initialRunId: string | null; routes: RoutePlan[]; jobs: DeliveryStop[]; attentionIds: string[]; truncated: boolean; canTrackJobs?: boolean; canImportPrintavo?: boolean };
+type Props = { date: string; today: string; days: string[]; view: "week" | "day"; initialRunId: string | null; routes: RoutePlan[]; jobs: DeliveryStop[]; attentionIds: string[]; truncated: boolean; canTrackJobs?: boolean; canImportPrintavo?: boolean; ordersInbox?: ReactNode; ordersCount?: number };
 
 function PlanningChevron({ forward = false, double = false }: { forward?: boolean; double?: boolean }) {
   return <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><g transform={forward ? "rotate(180 10 10)" : undefined}><path d={double ? "M9 5 4 10 9 15 M16 5 11 10 16 15" : "M12 5 7 10 12 15"} /></g></svg>;
 }
 
-export function DeliveryPlanner({ date, today, days, view, initialRunId, routes, jobs, attentionIds, truncated, canTrackJobs = false, canImportPrintavo = false }: Props) {
+export function DeliveryPlanner({ date, today, days, view, initialRunId, routes, jobs, attentionIds, truncated, canTrackJobs = false, canImportPrintavo = false, ordersInbox, ordersCount = 0 }: Props) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const [inboxTab,setInboxTab] = useState(canImportPrintavo?"orders":"tasks");
   const [selected, setSelected] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
   const [notice, setNotice] = useState<PlannerActionState>({ message: "" });
   const [moving, setMoving] = useState<string[]>([]);
-  const [moveDate, setMoveDate] = useState(date < today ? today : date);
+  const [moveDate, setMoveDate] = useState(defaultScheduleDate(today));
   const [target, setTarget] = useState("");
   const [editingRun, setEditingRun] = useState<RoutePlan | null>(null);
-  const [editDate, setEditDate] = useState(date < today ? today : date);
+  const [editDate, setEditDate] = useState(defaultScheduleDate(today));
   const [editorSession, setEditorSession] = useState(0);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [detailSession, setDetailSession] = useState(0);
@@ -43,21 +47,27 @@ export function DeliveryPlanner({ date, today, days, view, initialRunId, routes,
   const focusedMap = jobs.find(job => job.id === mapTarget.stop);
   const mapRun = findRun(mapTarget.run);
   const unscheduled = jobs.filter(job => !job.route_id && !job.delivery_proofs);
-  const inbox = unscheduled.filter(job => !attentionIds.includes(job.id));
+  const inbox = unscheduled.filter(job => job.source_kind !== "printavo" && !attentionIds.includes(job.id));
   const attention = unscheduled.filter(job => attentionIds.includes(job.id));
   const actualSelection = selected.filter(id => jobs.some(job => job.id === id && !job.delivery_proofs));
   const currentRuns = routes.filter(run => view === "day" ? run.delivery_date === date : days.includes(run.delivery_date));
   const visibleDays = view === "day" ? [date] : days;
   const availableTargets = routes.filter(run => run.delivery_date === moveDate);
-  const url = (day: string, mode = view, run?: string, start = days[0]) => `/delivery-planning?${new URLSearchParams({ date: day, start, view: mode, ...(run ? { run } : {}) })}`;
+  const url = (day: string, mode = view, run?: string, start = days[0]) => {
+    const params=new URLSearchParams({date:day,start,view:mode,...(run?{run}:{})});
+    for(const key of ["ordersQ","ordersDue","ordersPage","includeUnpaid"]) {const value=searchParams.get(key);if(value)params.set(key,value);}
+    return `/delivery-planning?${params}`;
+  };
   const pageUrl = (offset: number) => url(date, view, initialRunId || undefined, shiftDate(days[0], offset));
 
-  function createRun(day = date) {
+  function createRun(day = defaultScheduleDate(today)) {
     setEditingRun(null); setEditDate(day < today ? today : day); setEditorSession(value => value + 1);
     runDialog.current?.showModal();
   }
   function openMove(ids: string[]) {
-    setMoving(ids); setMoveDate(date < today ? today : date); setTarget(""); setNotice({ message: "" }); moveDialog.current?.showModal();
+    const existingRun=ids.length===1?findRun(jobs.find(job=>job.id===ids[0])?.route_id??null):null;
+    const day=defaultScheduleDate(today,existingRun?.delivery_date);
+    setMoving(ids); setMoveDate(day); setTarget(existingRun?.delivery_date===day?existingRun.id:preferredRunId(routes,day)); setNotice({ message: "" }); moveDialog.current?.showModal();
   }
   function move() {
     const records: JobMove[] = moving.flatMap(id => { const job = jobs.find(job => job.id === id); return job ? [{ id, route_id: target || null, updated_at: job.updated_at }] : []; });
@@ -106,7 +116,7 @@ export function DeliveryPlanner({ date, today, days, view, initialRunId, routes,
     </details>;
   }
   return <>
-    <header className={styles.planningHeading}><div><p className={styles.eyebrow}>Dispatch control · {view === "week" ? "5-day overview" : "Daily dispatch"}</p><h1 className={styles.title}>Plan the day, one run at a time</h1><p className={styles.subtitle}>One driver, separate departures. Schedule jobs into a run, then check loading before handoff.</p></div><div className={styles.headingActions}>{canImportPrintavo ? <button type="button" className={styles.button} aria-controls="printavo-order-intake" onClick={() => { const intake = document.getElementById("printavo-order-intake") as HTMLDetailsElement | null; if (intake) { intake.open = true; intake.scrollIntoView({ behavior: "smooth", block: "start" }); } }}>+ Printavo order</button> : null}<button type="button" className={styles.button} aria-controls="delivery-task-intake" onClick={() => { const intake = document.getElementById("delivery-task-intake") as HTMLDetailsElement | null; if (intake) { intake.open = true; intake.scrollIntoView({ behavior: "smooth", block: "start" }); } }}>+ Add task</button><button type="button" className={styles.primary} onClick={() => { setMoving([]); createRun(); }}>+ New run</button></div></header>
+    <header className={styles.planningHeading}><div><p className={styles.eyebrow}>Dispatch control · {view === "week" ? "5-day overview" : "Daily dispatch"}</p><h1 className={styles.title}>Plan the day, one run at a time</h1><p className={styles.subtitle}>One driver, separate departures. Schedule jobs into a run, then check loading before handoff.</p></div><div className={styles.headingActions}>{canImportPrintavo ? <button type="button" className={styles.button} aria-controls="unscheduled-inbox" onClick={() => { setInboxTab("orders"); document.getElementById("unscheduled-inbox")?.scrollIntoView({ behavior:"smooth",block:"start" }); }}>+ Printavo order</button> : null}<button type="button" className={styles.button} aria-controls="delivery-task-intake" onClick={() => { const intake = document.getElementById("delivery-task-intake") as HTMLDetailsElement | null; if (intake) { intake.open = true; intake.scrollIntoView({ behavior: "smooth", block: "start" }); } }}>+ Add task</button><button type="button" className={styles.primary} onClick={() => { setMoving([]); createRun(); }}>+ New run</button></div></header>
     <div className={styles.planningToolbar}>
       <nav className={styles.viewSwitch} aria-label="Planning layout"><Link href={url(date, "week", initialRunId || undefined)} aria-current={view === "week" ? "page" : undefined}>5-day overview</Link><Link href={url(date, "day", initialRunId || undefined)} aria-current={view === "day" ? "page" : undefined}>Daily dispatch</Link></nav>
       <div className={styles.planningSelection}><p id="planning-selection" aria-live="polite" aria-atomic="true">Selected: <time dateTime={date}>{displayDay(date)}, {date.slice(0, 4)}</time><span> · Tulsa time</span>{!days.includes(date) ? <span> · Outside visible dates</span> : null}</p>{!days.includes(date) ? <Link className={styles.textAction} href={url(date, view, initialRunId || undefined, revealPlanningDate(date, days[0]))} scroll={false}>Show selected day</Link> : null}</div>
@@ -127,15 +137,16 @@ export function DeliveryPlanner({ date, today, days, view, initialRunId, routes,
     {truncated ? <p role="alert" className={styles.warningText}>This view reached its workload limit. Some jobs or runs may be missing.</p> : null}
     {actualSelection.length ? <div className={styles.selectionBar}><strong>{actualSelection.length} selected</strong><button className={styles.primary} disabled={pending || actualSelection.length > 100} onClick={() => openMove(actualSelection)}>Move selected</button><button className={styles.button} onClick={() => setSelected([])}>Clear selection</button></div> : null}
     <div className={view === "day" ? styles.dayPlanner : styles.weekPlanner}>
-      <section className={styles.inboxPanel} aria-label="Unscheduled inbox"><header className={styles.plannerPanelHeading}><h2>Unscheduled inbox</h2><span>{inbox.length} {inbox.length === 1 ? "job" : "jobs"}</span></header><div className={styles.inboxJobs}>{inbox.length ? inbox.map(jobRow) : <p className={styles.emptyPlanner}>No unscheduled jobs. Add a task below or move an unfinished job back here.</p>}</div>
-        <details className={styles.attentionPanel} open={attention.length > 0}><summary>Needs attention <span>{attention.length}</span></summary>{attention.map(jobRow)}</details>
+      <section id="unscheduled-inbox" className={styles.inboxPanel} aria-label="Unscheduled inbox"><header className={styles.plannerPanelHeading}><h2>Unscheduled inbox</h2></header>
+        <nav className={styles.inboxTabs} aria-label="Inbox type">{canImportPrintavo?<button type="button" aria-pressed={inboxTab==="orders"} onClick={()=>setInboxTab("orders")}>Orders <span>{ordersCount}</span></button>:null}<button type="button" aria-pressed={inboxTab==="tasks"} onClick={()=>setInboxTab("tasks")}>Tasks <span>{inbox.length}</span></button></nav>
+        {inboxTab==="orders"?ordersInbox:<div className={styles.inboxJobs}>{inbox.length?inbox.map(jobRow):<p className={styles.emptyPlanner}>No standalone tasks are waiting. Add an errand, pickup or sales visit below. Order deliveries are listed under Orders.</p>}</div>}
+        <details className={styles.attentionPanel}><summary>Existing jobs needing attention <strong>{attention.length}</strong></summary>{attention.length?attention.map(jobRow):<p className={styles.emptyPlanner}>No existing jobs need address or customer-preference review.</p>}</details>
       </section>
       <div className={styles.scheduledDays}>{visibleDays.map(day => <section key={day} className={styles.plannerDay} data-selected={day === date || undefined} aria-label={`Runs for ${day}`}><header className={styles.plannerDayHeading}><h2>{displayDay(day)}{day === today ? <span>Today</span> : null}</h2><button className={styles.quietAction} onClick={() => { setMoving([]); createRun(day); }}>+ Add run</button></header>{currentRuns.filter(run => run.delivery_date === day).map(runCard)}{!currentRuns.some(run => run.delivery_date === day) ? <div className={styles.emptyRunDay}><p>No runs for this date.</p><button className={styles.textAction} onClick={() => { setMoving([]); createRun(day); }}>Create a run</button></div> : null}</section>)}</div>
     </div>
     <dialog ref={moveDialog} className={styles.plannerDialog} aria-labelledby="move-jobs-title" onCancel={() => setMoving([])}><header className={styles.plannerDialogHeader}><div><p className={styles.eyebrow}>Schedule jobs</p><h2 id="move-jobs-title">Move {moving.length} {moving.length === 1 ? "job" : "jobs"}</h2></div><button className={styles.dialogClose} aria-label="Close move jobs" onClick={() => { moveDialog.current?.close(); setMoving([]); }} disabled={pending}>×</button></header>
       <form className={styles.runEditor} onSubmit={event => { event.preventDefault(); move(); }}>
-        <label>Day<input className={styles.field} type="date" min={today} value={moveDate} onChange={event => { setMoveDate(event.target.value); setTarget(""); }} required /></label>
-        <div className={styles.dateShortcuts}>{[["Today", today], ["Next Tuesday", nextRouteDate(today, 2)], ["Next Friday", nextRouteDate(today, 5)]].map(([label, day]) => <button key={label} type="button" className={styles.button} onClick={() => { setMoveDate(day); setTarget(""); }}>{label}</button>)}</div>
+        <DeliveryDateChoices today={today} value={moveDate} onChange={day=>{setMoveDate(day);setTarget(preferredRunId(routes,day));}} disabled={pending} />
         <label>Run<select className={styles.field} value={target} onChange={event => setTarget(event.target.value)}><option value="">Unscheduled inbox · no run</option>{availableTargets.map(run => <option key={run.id} value={run.id}>{run.run_name} · {displayDeparture(run.departure_time)}</option>)}</select></label>
         {!availableTargets.length ? <p className={styles.plannerHelp}>{isDate(moveDate) ? <>No runs on this day. <button type="button" className={styles.textAction} onClick={() => { moveDialog.current?.close(); createRun(moveDate); }}>Create a run for {displayDay(moveDate)}</button></> : "Choose a day to find or create a delivery run."}</p> : null}
         <p className={styles.plannerHelp}>Moving between runs clears loading checks. Completed deliveries stay in history. Choosing the inbox removes these jobs from their current run.</p>

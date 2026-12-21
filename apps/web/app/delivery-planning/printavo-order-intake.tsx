@@ -1,25 +1,34 @@
-"use client";
+import Link from 'next/link';
+import type { WorkspacePage } from '@/lib/printavo/workspace';
+import { formatOrderDueDate } from '@/lib/printavo/operations-orders';
+import { orderDetailHref } from '@/lib/delivery/order-links';
+import { DUE_FILTERS } from '@/lib/printavo/order-desk-state';
+import styles from './delivery-desk.module.css';
 
-import Link from "next/link";
-import { useState } from "react";
-import { isLocalDeliveryStatus, type SavedPrintavoOrder } from "@/lib/delivery/printavo-orders";
-import { orderDetailHref } from "@/lib/delivery/order-links";
-import styles from "./delivery-desk.module.css";
-
-export function PrintavoOrderIntake({ orders, available, truncated, date, runId }: { orders: SavedPrintavoOrder[]; available: boolean; truncated: boolean; date: string; runId: string | null }) {
-  const [query, setQuery] = useState("");
-  const [readyOnly, setReadyOnly] = useState(true);
-  const matching = orders.filter(order => (!readyOnly || isLocalDeliveryStatus(order.status_name)) &&
-    [order.visual_id, String(order.order_id), order.customer_name, order.overview, order.address].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
-  return <section className={styles.printavoIntake} aria-label="Choose a Printavo order">
-    <header className={styles.printavoHeading}><div><p className={styles.eyebrow}>Saved Printavo orders</p><h2>Choose an order to schedule</h2><p>Review the order, confirm its delivery destination, and choose a day and run on its details page.</p></div><span className={styles.savedDataBadge}>Saved Printavo data</span></header>
-    {!available ? <p role="alert" className={styles.warningText}>Saved orders could not be loaded. Reload to try again.</p> : <>
-      <div className={styles.printavoFilters}><label>Find a saved order<input className={styles.field} type="search" maxLength={150} placeholder="Invoice, customer, job, or address" value={query} onChange={event => setQuery(event.target.value)} /></label><label className={styles.printavoReadyFilter}><input type="checkbox" checked={readyOnly} onChange={event => setReadyOnly(event.target.checked)} />Complete · Local Delivery only</label></div>
-      {truncated ? <p className={styles.warningText}>Showing the 500 most recently saved orders. Older orders may be missing.</p> : null}
-      <div className={styles.printavoOrderList}><p className={styles.plannerHelp}>{matching.length} matching saved {matching.length === 1 ? "order" : "orders"}{matching.length > 20 ? " · first 20 shown; narrow your search" : ""}</p>
-        {matching.slice(0, 20).map(order => <Link key={order.order_id} className={styles.printavoOrder} href={orderDetailHref(order.order_id, date, runId)}><strong>#{order.visual_id} · {order.customer_name}</strong>{order.overview ? <span>{order.overview}</span> : null}<span>{order.status_name}</span><span>{order.address || "No shipping address saved"}</span>{order.job_id ? <span className={styles.doneBadge}>Delivery · {order.job_status}</span> : null}<span>Review order & schedule →</span></Link>)}
-        {!matching.length ? <p className={styles.emptyPlanner}>{orders.length ? "No matches. Try another search or turn off the status filter to browse other saved orders." : "No saved orders yet. An administrator can fetch orders from Printavo."}</p> : null}
-      </div>
+type Context = { date:string;view:string;start?:string;run?:string };
+export function PrintavoOrderIntake({page,context,query,due,includeUnpaid}:{page:WorkspacePage;context:Context;query:string;due:string;includeUnpaid:boolean}) {
+  const url=(number:number)=>{
+    const params=new URLSearchParams({date:context.date,view:context.view,ordersQ:query,ordersDue:due,ordersPage:String(number)});
+    if(context.start) params.set('start',context.start);
+    if(context.run) params.set('run',context.run);
+    if(includeUnpaid) params.set('includeUnpaid','true');
+    return `/delivery-planning?${params}#unscheduled-inbox`;
+  };
+  return <section className={styles.printavoIntake} aria-label="Unscheduled Printavo orders">
+    <header className={styles.printavoHeading}><div><h3>Orders to plan</h3><p>{includeUnpaid?'Paid and unpaid':'Paid'} active orders without a scheduled delivery. Quotes, closed work, known pickup/shipping and pending customer choices are excluded.</p></div><span className={styles.savedDataBadge}>Saved data</span></header>
+    <p className={styles.plannerHelp}>Planning candidates can still be in production. Review the order and confirm the delivery arrangement before dispatch.</p>
+    <form method="get" action="/delivery-planning#unscheduled-inbox" className={styles.candidateFilters}>
+      <input type="hidden" name="date" value={context.date}/><input type="hidden" name="view" value={context.view}/>{context.start?<input type="hidden" name="start" value={context.start}/>:null}{context.run?<input type="hidden" name="run" value={context.run}/>:null}
+      <label>Find an order<input className={styles.field} name="ordersQ" type="search" maxLength={150} defaultValue={query} placeholder="Order #, customer or salesperson"/></label>
+      <label>Order due date<select className={styles.field} name="ordersDue" defaultValue={due}>{DUE_FILTERS.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+      <label className={styles.candidateCheckbox}><input type="checkbox" name="includeUnpaid" value="true" defaultChecked={includeUnpaid}/>Include unpaid / not confirmed paid</label>
+      <button className={styles.button}>Apply filters</button>
+    </form>
+    {!page.ok?<p role="alert" className={styles.warningText}>Saved order candidates could not be loaded. Reload to try again.</p>:<>
+      <p className={styles.plannerHelp}>{page.total_matching} matching {page.total_matching===1?'order':'orders'}</p>
+      <div className={styles.printavoOrderList}>{page.orders.map(order=><Link key={order.id} className={styles.printavoOrder} href={orderDetailHref(order.id,context.date,context.run)}><strong>#{order.number} · {order.name}</strong><span>Customer: {order.customer??'Not recorded'}</span><span>Salesperson: {order.salesperson??'Not recorded'}</span><span>{order.stage.label} · Due {formatOrderDueDate(order.dueKey)}</span><span className={styles.candidatePayment} data-unpaid={order.payment.label!=='Paid'||undefined}>{order.payment.label}{order.payment.detail?` · ${order.payment.detail}`:''}{order.payment.label!=='Paid'?' · Advance scheduling allowed; review before dispatch.':''}</span>{order.paymentReview?<span>Paid · Printavo status needs review</span>:null}<span className={styles.candidateAction}>Review & schedule →</span></Link>)}</div>
+      {!page.orders.length?<p className={styles.emptyPlanner}>No {includeUnpaid?'paid or unpaid':'paid'} orders match these planning filters. {includeUnpaid?'Try another search or due date.':'Enable “Include unpaid” to plan further ahead.'} This does not mean every Printavo order has been scheduled.</p>:null}
+      {page.total_matching>25?<nav className={styles.pagination} aria-label="Order candidate pages">{page.page>1?<Link className={styles.button} href={url(page.page-1)}>Previous</Link>:<span/>}<span>Page {page.page}</span>{page.page*25<page.total_matching?<Link className={styles.button} href={url(page.page+1)}>Next</Link>:null}</nav>:null}
     </>}
   </section>;
 }

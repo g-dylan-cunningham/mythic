@@ -58,3 +58,20 @@ test("automated actor and initiator remain distinct and business summaries retai
   assert.equal(activityValue('round_trip_minutes',12),'12 min');
   assert.equal(activityValue('round_trip_miles',3.4),'3.4 mi');
 });
+
+test("Printavo activity preserves calendar due dates and zero payment amounts", () => {
+  assert.equal(activityValue("due_date", "2026-12-24T00:00:00.000+14:00"), "Dec 24, 2026");
+  assert.equal(activityValue("amount_outstanding", 0), "$0.00");
+  assert.equal(activityValue("amount_paid", "12.50"), "$12.50");
+  assert.equal(activityValue("amount_paid", null), "Not set");
+});
+
+
+test("fetch summaries with missing or null changes remain readable; field nulls survive", () => {
+  for (const changes of [undefined, null]) {
+    const parsed = activityEventSchema.parse({ ...event, action: "printavo.fetch_completed", metadata: { changes } });
+    assert.equal(parsed.metadata.changes, undefined);
+  }
+  const parsed = activityEventSchema.parse({ ...event, metadata: { changes: { status_name: { before: null, after: "Ready" } } } });
+  assert.equal(parsed.metadata.changes.status_name.before, null);
+});

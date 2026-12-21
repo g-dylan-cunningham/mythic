@@ -3,10 +3,10 @@ import { z } from "zod";
 
 const count = z.number().int().nonnegative();
 const run = z.object({ id: z.guid(), started_at: z.string(), finished_at: z.string().nullable(), status: z.string(), records_seen: count,
-  records_upserted: count, error_message: z.string().nullable(), trigger: z.string(), coverage_limited: z.boolean().nullable() });
+  records_upserted: count, error_message: z.string().nullable(), trigger: z.string(), coverage_limited: z.boolean().nullable(), coverage_complete: z.boolean().nullable().optional() });
 const reportSchema = z.object({
   scope: z.enum(["latest", "today"]), day: z.string(), latest_run_id: z.guid().nullable(), selected_run: run.nullable(), runs: z.array(run),
-  stats: z.object({ checks: count, new_orders: count, updated_orders: count, unchanged_orders: count, saved_snapshots: count }),
+  stats: z.object({ checks: count, new_orders: count, updated_orders: count, unchanged_orders: count, saved_snapshots: count, unchanged_checks: count.optional() }),
   orders: z.array(z.object({ order_id: z.number().int().positive().safe(), order_number: z.string(), name: z.string(), customer: z.string().nullable(),
     fetched_at: z.string(), sync_run_id: z.guid().nullable(), change_kind: z.enum(["new", "updated", "unchanged"]), latest_fetch: z.boolean().nullable() })),
   total_orders: count, page: z.number().int().positive(), page_size: z.literal(25),

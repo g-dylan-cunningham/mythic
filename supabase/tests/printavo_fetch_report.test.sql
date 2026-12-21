@@ -32,8 +32,8 @@ grant all on reports to authenticated;
 select ok((select not prosecdef from pg_proc where oid='printavo_fetch_report(text,uuid,integer,text)'::regprocedure),'Fetch report uses invoker RLS');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','fd181218-0000-4000-8000-000000000602',true);
-select is((printavo_fetch_report()->>'total_orders')::int,0,'Staff cannot see commercial results');
-select is(jsonb_array_length(printavo_fetch_report()->'runs'),0,'Staff cannot see fetch history');
+select throws_ok($$select printavo_fetch_report()$$,'42501',null,'Junior employees cannot see fetch reports');
+select throws_ok($$select printavo_fetch_report('today')$$,'42501',null,'Junior employees cannot see fetch history');
 select set_config('request.jwt.claim.sub','fd181218-0000-4000-8000-000000000601',true);
 insert into reports values
  ('page1',printavo_fetch_report('latest','fd181218-0000-4000-8000-000000000701',1)),

@@ -65,11 +65,34 @@ See [configuration](https://vercel.com/docs/schedules/configuration) and
 ### Bounds and Consumption
 
 - One shared worker serves the whole team, independently of browser sessions.
-- Automatic checks fetch at most three pages of 25 orders, newest activity first.
-  This is a recent-order refresh, not a complete account mirror. History and the
-  dashboard identify runs that hit the cap; older updates may be outside it.
-- Manual fetch remains available to owners/admins with its existing ten-order
-  scope. Both paths share the database lease and one-minute minimum cooldown.
+- Automatic checks read newest activity first, paging until the oldest returned
+  update crosses the previous completed scheduled check with a two-minute overlap.
+  The checkpoint is the run's start time, never its finish time. The initial pass
+  uses a configurable 48-hour lookback, pinned before its first request so
+  incomplete startup attempts keep the same lower bound; this is not a full
+  historical backfill.
+- Coverage settings (`initialLookbackHours`, `maxPages`, `budgetMs`,
+  `overlapSeconds`) are separate from schedule times. The default safety limits
+  are 40 pages and a 140-second budget, with execution time reserved for retries
+  and completion. A capped/failed pass preserves its old checkpoint and shows an
+  explicit warning. Repeated warnings require reviewing the budget; this is not
+  a resumable full-account backfill. Offset pagination is overlapping polling,
+  not an event stream or a record of every intermediate vendor edit.
+- Manual fetch offers the latest 10, 25, or 100 orders. These are bounded windows,
+  including unchanged orders, and never advance scheduled coverage. It shares
+  the ingestion lease and a one-minute collection cooldown.
+- The authorized order-detail refresh performs one GET by saved order ID, under
+  the same lease, with its own one-minute per-order cooldown. It never writes to
+  Printavo or changes Delivery Desk destinations/schedules. Merely opening the
+  page contacts only Supabase. Last checked is tracked separately from last changed.
+- Every app HTTP attempt (including retained report/review helpers, retries and
+  the guarded write helper) acquires a shared database permit immediately before
+  sending. Permits are spaced at least 1.1 seconds apart across Vercel instances.
+  Retry-After is shared, and an unavailable limiter fails closed. Independent
+  external integrations and standalone analysis scripts are outside this gate.
+  Manual requests also require the matching server-only worker credential:
+  `SUPABASE_LOCAL_SERVICE_ROLE_KEY` locally or `SUPABASE_DEV_SERVICE_ROLE_KEY` for
+  the hosted target. No credentials are passed to browsers.
 - Schedule slots are idempotent. Expired leases can be recovered; late workers
   cannot store or finish work after a replacement has claimed the lease.
 - Pages are paced; requests have a timeout and at most one retry. A long vendor
@@ -90,7 +113,8 @@ production schedule:
    hosted Supabase database used by the Vercel deployment. Preserve real snapshots.
 2. Configure the hosted Supabase target and URL/public key using the existing app
    configuration. Add `SUPABASE_DEV_SERVICE_ROLE_KEY` for the existing hosted
-   `development` target. The name reflects the current app target naming.
+   `development` target. This worker key is also required for manual fetch/refresh
+   request permits. The name reflects the current app target naming.
 3. Set server-only Printavo credentials and a strong `CRON_SECRET` on Vercel.
    Never expose the service-role key, cron secret, or vendor key in public variables.
 4. Set `MYTHIC_ENABLE_PRINTAVO_SCHEDULE=true` in production and deploy the generated
@@ -115,9 +139,27 @@ than reusing the previous fetch's orders. Failed runs retain their partial resul
 `printavo_fetch_report()` returns counts, up to 25 order summaries, and eight
 recent attempts in one authenticated, security-invoker request. Pagination,
 filters, history links, and reload only read Supabase; navigation prefetch is
-disabled for these links. Only the manual fetch button contacts Printavo.
+disabled for these links. Only explicit fetch/refresh actions and the scheduled worker contact Printavo.
 Fetch history and schedule are closed accordions. History dates open the exact
 run's saved results, and order names link to the shared order detail page.
+
+### Printavo Audit Trail
+
+New fetch attempts produce start and completion/failure audit entries, including
+checked, imported, updated and unchanged counts and incomplete coverage. Each
+new or changed saved snapshot records an order import/update event, with its
+snapshot/run reference and safe before/after status, payment, due-date and garment
+summary fields. Unchanged checks have no order-change event; the run summary still
+records the check. Captured time means detection time, not the precise time of
+every edit in Printavo. A first detail refresh may enrich the saved snapshot with
+extra fields returned by the individual-order endpoint even when tracked status
+and payment values stay the same. Existing historical snapshots are not backfilled into audit.
+
+Owners/admins can review Printavo events in the general audit view and the lazy
+order-activity panel. Staff retain their existing comments/delivery visibility;
+commercial Printavo audit fields are excluded at the database reader. Raw vendor
+payloads, private notes, credentials, addresses and line-item costs are not copied
+into audit metadata. Snapshot capture also covers retained ingestion writers.
 
 ## Retained Production Workflow
 

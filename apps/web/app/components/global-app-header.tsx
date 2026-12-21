@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import styles from "./global-app-header.module.css";
+import { PrimaryNavigation } from "@/app/components/primary-navigation";
 import { ToolsMenu } from "@/app/components/tools-menu";
 import { HoverText } from "@/app/components/hover-text";
 import { PendingSubmitButton } from "@/app/components/pending-submit-button";
@@ -11,7 +13,7 @@ import {
 } from "@/lib/auth/roles";
 import { hoverTextCopy } from "@/lib/ui-copy/hovertext-copy";
 import { createClient } from "@/utils/supabase/server";
-import { canAccessFeature, dashboardTools } from "@/lib/features/feature-flags";
+import { canAccessFeature, canViewOrderDesk, dashboardTools } from "@/lib/features/feature-flags";
 
 type HeaderProfile = {
   authority_level: AuthorityLevel;
@@ -56,48 +58,20 @@ export async function GlobalAppHeader() {
 
   const tools = dashboardTools.filter((tool) => canAccessFeature(profile, tool.feature));
 
+  const primaryLinks = [
+    ...(canViewOrderDesk(profile)?[{href:"/dashboard",label:"Order Desk"}]:[]),
+    ...(canAccessFeature(profile,"deliveryDesk")?[{href:"/delivery-planning",label:"Delivery Desk"}]:[]),
+    ...(canAccessFeature(profile,"pricing")?[{href:"/tool/pricing",label:"Pricing"}]:[]),
+  ];
+  const moreTools=tools.filter(tool=>!["pricing","deliveryDesk"].includes(tool.feature));
   return (
     <header className="sticky top-0 z-40 border-b border-neutral-800 bg-neutral-950/95 text-neutral-50 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3">
-        <HoverText text={hoverTextCopy.links.dashboard}>
-          <Link
-            className="text-sm font-semibold tracking-tight text-neutral-100 hover:text-emerald-300"
-            href="/dashboard"
-          >
-            Mythic Operations
-          </Link>
-        </HoverText>
-
-        <div className="flex min-w-0 items-center gap-3">
-          {tools.length > 0 ? (
-            <Suspense fallback={null}>
-              <ToolsMenu tools={tools.map(({ href, label }) => ({ href, label }))} />
-            </Suspense>
-          ) : null}
-          <Link
-            className="hidden text-sm text-neutral-400 hover:text-neutral-200 sm:block"
-            href="/dashboard"
-          >
-            Dashboard
-          </Link>
-          <div className="min-w-0 text-right">
-            <p className="truncate text-sm font-medium text-neutral-100">
-              {displayName(profile, user.email)}
-            </p>
-            <p className="truncate text-xs capitalize text-neutral-500">
-              {orgLabel(profile)}
-            </p>
-          </div>
-          <form action={signOut}>
-            <HoverText text={hoverTextCopy.actions.signOut}>
-              <PendingSubmitButton
-                className="h-9 rounded-md border border-neutral-700 px-3 text-sm font-medium text-neutral-200 transition hover:border-neutral-500"
-                pendingLabel="Signing out"
-              >
-                Logout
-              </PendingSubmitButton>
-            </HoverText>
-          </form>
+      <div className={styles.inner}>
+        <div className={styles.brand}><HoverText text={hoverTextCopy.links.dashboard}><Link className="text-sm font-semibold tracking-tight text-neutral-100 hover:text-orange-200" href="/dashboard">Mythic Operations</Link></HoverText></div>
+        <div className={styles.navigation}><Suspense fallback={null}><PrimaryNavigation links={primaryLinks}/></Suspense>{moreTools.length?<Suspense fallback={null}><ToolsMenu tools={moreTools.map(({href,label})=>({href,label}))}/></Suspense>:null}</div>
+        <div className={styles.account}>
+          <div className={styles.identity}><p className={styles.name}>{displayName(profile,user.email)}</p><p className={styles.role}>{orgLabel(profile)}</p></div>
+          <form action={signOut}><HoverText text={hoverTextCopy.actions.signOut}><PendingSubmitButton className={styles.logout} pendingLabel="Signing out">Logout</PendingSubmitButton></HoverText></form>
         </div>
       </div>
     </header>

@@ -77,7 +77,7 @@ function formatDateTime(value: string | null) {
   return new Intl.DateTimeFormat("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
-    timeZone: "America/Phoenix",
+    timeZone: "America/Chicago",
   }).format(new Date(value));
 }
 
@@ -129,7 +129,7 @@ function historicalDate(value: string | null) {
     ? value
     : new Intl.DateTimeFormat("en-US", {
         dateStyle: "medium",
-        timeZone: "America/Phoenix",
+        timeZone: "America/Chicago",
       }).format(parsed);
 }
 

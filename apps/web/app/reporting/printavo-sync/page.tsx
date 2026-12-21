@@ -12,6 +12,7 @@ import { fetchReportFilters, fetchReportHref, getPrintavoFetchReport } from "@/l
 import styles from "./printavo-fetch.module.css";
 
 const fetchConfig = printavoFetchConfigSchema.parse(scheduleInput);
+export const maxDuration = 180;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 function dateTime(value: string | null, timeOnly = false) {
   return value ? new Intl.DateTimeFormat("en-US", {
@@ -43,8 +44,7 @@ export default async function PrintavoSyncPage({ searchParams }: { searchParams:
       <div className={styles.container}>
         <Link className={styles.back} href="/dashboard" prefetch={false}>← Order Desk</Link>
         <header className={styles.header}>
-          <div><p className={styles.eyebrow}>Mythic / Printavo</p><h1>Printavo Order Sync</h1><p className={styles.subtitle}>A clear view of what came in from Printavo, and what changed.</p></div>
-          <form action={runManualPrintavoFetch}><PendingSubmitButton className={styles.primaryButton} pendingLabel="Fetching orders…">Fetch latest orders</PendingSubmitButton></form>
+          <div><p className={styles.eyebrow}>Mythic / Printavo</p><h1>Printavo Sync</h1><p className={styles.subtitle}>A clear view of what came in from Printavo, and what changed.</p></div>
         </header>
         <div className={styles.statusBar}>
           <span><span className={styles.statusDot} data-enabled={featureFlags.printavoScheduledFetching} />{featureFlags.printavoScheduledFetching ? "Background fetching enabled for production" : "Background fetching not activated"}</span>
@@ -53,6 +53,16 @@ export default async function PrintavoSyncPage({ searchParams }: { searchParams:
         </div>
         {params.error ? <p className={styles.error} role="alert">The manual fetch could not finish. Saved orders were preserved. Review the fetch history below and try again later.</p> : null}
         {skipMessage ? <p className={styles.notice} role="status">{skipMessage}</p> : null}
+        <section className={`${styles.panel} ${styles.manualFetch}`} aria-labelledby="manual-fetch-title">
+          <div><h2 id="manual-fetch-title">Manual fetch</h2><p id="manual-fetch-help" className={styles.help}>Check up to 10, 25, or 100 of the most recently updated Printavo orders. These may include orders already saved in Mythic; only new or changed data creates a snapshot. This does not change the automatic schedule or its coverage checkpoint.</p></div>
+          <form action={runManualPrintavoFetch} className={styles.fetchForm}>
+            <label htmlFor="manual-fetch-limit">Recent orders to check</label>
+            <select id="manual-fetch-limit" name="limit" defaultValue="10" aria-describedby="manual-fetch-help">
+              <option value="10">Small · latest 10</option><option value="25">Medium · latest 25</option><option value="100">Large · latest 100</option>
+            </select>
+            <PendingSubmitButton className={styles.primaryButton} pendingLabel="Fetching orders…">Fetch latest orders</PendingSubmitButton>
+          </form>
+        </section>
 
         {!report ? <section className={styles.error} role="alert"><h2>Fetch results are unavailable</h2><p>Saved orders are preserved. Reload this page to try again.</p><ReloadFetchResults /></section> : <>
           <nav className={styles.toolbar} aria-label="Fetch results period">
@@ -75,7 +85,7 @@ export default async function PrintavoSyncPage({ searchParams }: { searchParams:
             </div>
             {!today && selected?.status === "running" ? <p className={styles.inlineNotice} role="status">This fetch is still running. Counts may be incomplete; reload saved results after it finishes.</p> : null}
             {!today && selected?.status === "failed" ? <p className={styles.inlineNotice}>This fetch did not finish. Any orders saved before it stopped are shown below.</p> : null}
-            {!today && selected?.coverage_limited ? <p className={styles.inlineNotice}>This fetch checked a limited recent-order window. Older Printavo orders may be outside it.</p> : null}
+            {!today && selected?.coverage_limited ? <p className={styles.inlineNotice}>{selected.trigger === "scheduled" && selected.coverage_complete === false ? "Scheduled coverage is incomplete: the page or time budget was reached. The previous checkpoint was preserved; the next scheduled check will retry. Review the coverage budget if this keeps happening." : "This fetch checked a limited recent-order window. Older Printavo orders may be outside it."}</p> : null}
             {report.orders.length ? <table className={styles.table}>
               <thead><tr><th scope="col">Order</th><th scope="col">What came through</th><th scope="col">Saved in Mythic</th></tr></thead>
               <tbody>{report.orders.map(order => <tr key={order.order_id} data-latest={!!order.latest_fetch}>
@@ -88,7 +98,7 @@ export default async function PrintavoSyncPage({ searchParams }: { searchParams:
               <p>{today ? "New or changed orders will appear here after a fetch saves them." : selected?.status === "succeeded" ? `${selected.records_seen} order checks completed. No new or changed snapshots were saved.` : "Use Fetch latest orders to check Printavo, or choose an earlier fetch from the history."}</p>
             </div>}
             <div className={styles.tableFooter}>
-              <p>Unchanged checks do not create new snapshots.{report.stats.unchanged_orders ? ` ${report.stats.unchanged_orders} orders here were re-saved without changes by earlier fetching behavior.` : ""}</p>
+              <p>{report.stats.unchanged_checks !== undefined ? `${report.stats.unchanged_checks} checks found no changes. ` : ""}Unchanged checks do not create new snapshots.{report.stats.unchanged_orders ? ` ${report.stats.unchanged_orders} orders here were re-saved without changes by earlier fetching behavior.` : ""}</p>
               {pages > 1 || filters.page > 1 ? <nav aria-label="Fetch result pages" className={styles.pagination}>
                 {filters.page > 1 ? <Link href={fetchReportHref({ ...filters, page: filters.page - 1 })} prefetch={false}>← Previous</Link> : null}<span>Page {filters.page} of {pages}</span>
                 {filters.page < pages ? <Link href={fetchReportHref({ ...filters, page: filters.page + 1 })} prefetch={false}>Next →</Link> : null}
@@ -108,7 +118,7 @@ export default async function PrintavoSyncPage({ searchParams }: { searchParams:
           <div className={styles.schedule}>
             <p className={styles.help}>{featureFlags.printavoScheduledFetching ? "Fetching is permitted in production. Check fetch history to confirm runs." : "Automatic fetching is not activated in this environment. This is the configured production schedule."}</p>
             <ul>{fetchConfig.checks.map(check => <li key={check.name}><strong>{check.name}</strong><span>{check.days.map(day => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][day]).join(", ")} · {"times" in check ? check.times.join(", ") : `${check.from}–${check.through}, every ${check.everyMinutes} minutes${check.includeEnd ? ", plus a closing check" : ""}`}</span></li>)}</ul>
-            <p className={styles.help}>Automatic checks cover up to {fetchConfig.fetch.maxPages * fetchConfig.fetch.perPage} recently updated orders. Manual fetch checks ten. Both share a lock and a one-minute cooldown. Target times may start up to 15 minutes later on Vercel Hobby.</p>
+            <p className={styles.help}>Automatic checks page through recently updated orders until they cover the previous completed check, with a {fetchConfig.coverage.overlapSeconds / 60}-minute overlap. Each run has a {fetchConfig.coverage.maxPages}-page safety limit and a time budget; incomplete checks preserve the previous checkpoint. The first scheduled check starts with a configurable {fetchConfig.coverage.initialLookbackHours}-hour lookback; it does not import the entire historical account. Manual fetches check your selected recent-order window. Fetches share a lock and cooldown; all app requests to Printavo share a request limit. Target times may start up to 15 minutes later on Vercel Hobby.</p>
           </div>
         </details>
         <p className={styles.footnote}>This page reads saved results. Only “Fetch latest orders” contacts Printavo.</p>

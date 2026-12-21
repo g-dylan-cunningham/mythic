@@ -37,12 +37,12 @@ export type DeliveryStop = {
 
 export type DeliveryLocation = { id: string; name: string; address: string };
 export type RoutePlan = {
-  id: string; delivery_date: string; run_name: string; departure_time: string; updated_at: string;
+  id: string; delivery_date: string; run_name: string; run_qualifier?: string; departure_time: string; updated_at: string;
   driver_name: string | null; salesperson_name: string | null; vehicle_notes: string | null;
 };
 export type ScheduleChange = { id: string; created_at: string; label: string; actor: string; previous_run: string; next_run: string };
 export const STOP_FIELDS = "id,source_kind,printavo_order_id,overview,visual_id,address,place_id,zone,address_error,round_trip_miles,round_trip_minutes,fee_label,created_at,updated_at,loaded,carton_count,stop_type,contact_name,contact_phone,time_window,driver_instructions,other_details,salesperson_name,route_id,route_position,delivery_routes(id,delivery_date,run_name,departure_time),delivery_proofs(id)";
-export const RUN_FIELDS = "id,delivery_date,run_name,departure_time,updated_at,driver_name,salesperson_name,vehicle_notes";
+export const RUN_FIELDS = "id,delivery_date,run_name,run_qualifier,departure_time,updated_at,driver_name,salesperson_name,vehicle_notes";
 
 export async function getDeliveryBoard(supabase: SupabaseClient, date: string, routeId?: string, windowStart?: string) {
   const days = planningDays(date, windowStart);

@@ -16,7 +16,6 @@ export async function GET(request: Request, context: { params: Promise<{ orderId
   if (!orderId || !page.success) return Response.json({ error: "Invalid order or page." }, { status: 400, headers });
   const client = await createClient();
   if (params.section === "lines") {
-    if (!canAccessFeature(profile, "printavoFetching")) return Response.json({ error: "Line-item access required." }, { status: 403, headers });
     const result = await getOperationsOrderLines(client, orderId);
     return result.ok && result.data ? Response.json(result.data, { headers }) : Response.json({ error: "Line items could not be loaded." }, { status: result.ok ? 404 : 503, headers });
   }

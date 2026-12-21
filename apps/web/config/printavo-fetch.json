@@ -4,5 +4,6 @@
     { "name": "midnight", "days": [0, 1, 2, 3, 4, 5, 6], "times": ["00:00"] },
     { "name": "business", "days": [1, 2, 3, 4, 5], "from": "08:00", "through": "17:30", "everyMinutes": 20, "includeEnd": true }
   ],
+  "coverage": { "initialLookbackHours": 48, "maxPages": 40, "budgetMs": 140000, "overlapSeconds": 120 },
   "fetch": { "perPage": 25, "maxPages": 3, "pageDelayMs": 2500, "retryBaseDelayMs": 5000, "maxRetries": 1, "requestTimeoutMs": 20000 }
 }

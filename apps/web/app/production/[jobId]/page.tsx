@@ -192,6 +192,7 @@ function formatDateTime(value: string | null) {
   return new Intl.DateTimeFormat("en-US", {
     dateStyle: "short",
     timeStyle: "short",
+    timeZone: "America/Chicago",
   }).format(new Date(value));
 }
 

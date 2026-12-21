@@ -59,7 +59,7 @@ export function SourceValue({ children, source, label, className }: {
       style={{ left: position.left, top: position.top, width: position.width, maxHeight: position.maxHeight, transform: position.above ? "translateY(-100%)" : undefined }}
       onMouseEnter={() => clearTimeout(timer.current)} onMouseLeave={leave}>
       <p className={styles.sourceHeading}>{source.heading}</p><ul>{source.lines.map((line, index) => <li key={index}>{line}</li>)}</ul>
-      <p className={styles.sourceSaved}>Saved snapshot · {formatSnapshotTime(source.savedAt)}</p>
+      <p className={styles.sourceSaved}>{source.checkedAt?<>Last checked · {formatSnapshotTime(source.checkedAt)}<br/></>:null}Snapshot saved · {formatSnapshotTime(source.savedAt)}</p>
     </div>, document.body) : null}
   </>;
 }

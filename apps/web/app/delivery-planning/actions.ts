@@ -8,6 +8,7 @@ import { getCurrentProfile } from "@/lib/auth/current-profile";
 import { canAccessFeature, canImportPrintavoDelivery } from "@/lib/features/feature-flags";
 import type { DeliveryStop } from "@/lib/delivery/data";
 import { deliveryAddressSchema, deliveryLocationSchema, deliveryTaskSchema, unverifiedAddressFields, type LocationActionState, type TaskActionState } from "@/lib/delivery/inputs";
+import { deliveryRunName } from "@/lib/delivery/run-names";
 import { businessDate, canArchiveStop, hasVerifiedDestination, isDate } from "@/lib/delivery/policy";
 import { deliveryAddressError } from "@/lib/delivery/address";
 import { getDeliveryMaps } from "@/lib/delivery/google-maps-server";
@@ -364,18 +365,18 @@ export async function saveDeliveryRun(_previous: PlannerActionState, form: FormD
   const { supabase } = await access();
   const parsed = z.object({
     id: z.union([uuidSchema, z.literal("")]), expected: z.string(), date: dateSchema,
-    name: z.string().trim().min(1).max(100), departure: z.string().regex(/^\d{2}:\d{2}$/).refine(value => value.slice(0, 2) < "24" && value.slice(3) < "60"),
+    qualifier: z.string().trim().max(60), departure: z.string().regex(/^\d{2}:\d{2}$/).refine(value => value.slice(0, 2) < "24" && value.slice(3) < "60"),
     driver: optionalText(150), salesperson: optionalText(150), notes: optionalText(2000),
-  }).safeParse({ id: input(form, "run_id"), expected: input(form, "expected"), date: input(form, "date"), name: input(form, "run_name"), departure: input(form, "departure_time"), driver: input(form, "driver"), salesperson: input(form, "salesperson"), notes: input(form, "vehicle_notes") });
-  if (!parsed.success || parsed.data.date < businessDate()) return { error: true, message: "Give this run a name, a valid departure time, and a date today or later. Your draft is still here." };
+  }).safeParse({ id: input(form, "run_id"), expected: input(form, "expected"), date: input(form, "date"), qualifier: input(form, "run_qualifier"), departure: input(form, "departure_time"), driver: input(form, "driver"), salesperson: input(form, "salesperson"), notes: input(form, "vehicle_notes") });
+  if (!parsed.success || parsed.data.date < businessDate()) return { error: true, message: "Use a qualifier of up to 60 characters, a valid departure time, and a date today or later. Your draft is still here." };
   const run = parsed.data;
   if (run.id) {
     if (!versionSchema.safeParse(run.expected).success) return { error: true, message: "Refresh this run before editing it." };
-    const result = await supabase.rpc("delivery_edit_run", { p_id: run.id, p_expected: run.expected, p_date: run.date, p_name: run.name, p_departure: run.departure,
+    const result = await supabase.rpc("delivery_edit_run", { p_id: run.id, p_expected: run.expected, p_date: run.date, p_name: deliveryRunName(run.date, run.qualifier), p_departure: run.departure,
       p_driver: run.driver, p_salesperson: run.salesperson, p_notes: run.notes });
     if (result.error) return { error: true, message: result.error.code === "40001" ? "This run changed. Refresh before saving." : "This run could not be moved. Runs with completed jobs must keep their original day; move unfinished jobs separately." };
   } else {
-    const result = await supabase.from("delivery_routes").insert({ delivery_date: run.date, run_name: run.name, departure_time: run.departure, driver_name: run.driver || null,
+    const result = await supabase.from("delivery_routes").insert({ delivery_date: run.date, run_name: deliveryRunName(run.date, run.qualifier), run_qualifier: run.qualifier, departure_time: run.departure, driver_name: run.driver || null,
       salesperson_name: run.salesperson || null, vehicle_notes: run.notes || null }).select("id").single();
     if (result.error) return { error: true, message: "The run could not be created. Your draft is still here; try again." };
     run.id = result.data.id;
@@ -389,10 +390,10 @@ export async function updateDeliveryRunField(id: string, expected: string, field
   const parsed = z.object({ id: uuidSchema, expected: versionSchema, field: z.enum(["run_name", "driver_name"]), value: z.string().trim().max(150) }).safeParse({ id, expected, field, value });
   if (!parsed.success) return { error: true, message: "Check this run field and try again." };
   const data = parsed.data;
-  if (data.field === "run_name" && (!data.value || data.value.length > 100)) return { error: true, message: "Give this run a name between 1 and 100 characters." };
+  if (data.field === "run_name" && data.value.length > 60) return { error: true, message: "Use a qualifier of up to 60 characters." };
   // Patch only the edited field. Preserve the day, departure, loading checks,
   // other assignments, and the existing database-triggered audit trail.
-  const result = await supabase.from("delivery_routes").update({ [data.field]: data.value || null })
+  const result = await supabase.from("delivery_routes").update(data.field === "run_name" ? { run_qualifier: data.value } : { driver_name: data.value || null })
     .eq("id", data.id).eq("updated_at", data.expected).select("id").maybeSingle();
   if (result.error) return { error: true, message: "This change could not be saved. Your text is still here; try again." };
   if (!result.data) {
@@ -400,7 +401,7 @@ export async function updateDeliveryRunField(id: string, expected: string, field
     return { error: true, message: "This run changed. Cancel this edit, then reopen the field to review the latest value." };
   }
   revalidatePath("/delivery-planning", "layout");
-  return { message: data.field === "run_name" ? "Run renamed." : data.value ? "Driver assigned." : "Driver cleared." };
+  return { message: data.field === "run_name" ? "Run qualifier updated." : data.value ? "Driver assigned." : "Driver cleared." };
 }
 
 export async function setDeliveryLoaded(id: string, expected: string, loaded: boolean): Promise<PlannerActionState> {

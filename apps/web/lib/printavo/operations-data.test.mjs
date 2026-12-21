@@ -4,17 +4,11 @@ import { getOperationsOrderSummary, getOperationsOrderLines, getOperationsOvervi
 
 function savedClient(data, error = null) {
   const queries = [];
-  return { queries, from(table) {
-    const query = { table };
-    queries.push(query);
-    return { select(columns) {
-      query.columns = columns;
-      return { eq(column, value) {
-        query.filter = [column, value];
-        return { async maybeSingle() { return { data, error }; } };
-      } };
-    } };
+  return { queries, async rpc(name, options) {
+    queries.push({ name, options });
+    return { data, error };
   } };
+
 }
 
 test("order header queries exclude line items and never normalize apparel", async () => {
@@ -26,8 +20,7 @@ test("order header queries exclude line items and never normalize apparel", asyn
   assert.equal(result.data.order.name, "Saved order");
   assert.equal("apparel" in result.data.order, false);
   assert.equal("lines" in result.data, false);
-  assert.deepEqual(client.queries[0].filter, ["printavo_order_id", 42]);
-  assert.doesNotMatch(client.queries[0].columns, /lineitems|(?:^|,)payload(?:,|$)|\*/);
+  assert.deepEqual(client.queries[0], { name: "operations_order_details", options: { p_order_id: 42, p_lines: false } });
 });
 
 test("expanded apparel uses a separate exact-order projection and normalized lines", async () => {
@@ -36,9 +29,7 @@ test("expanded apparel uses a separate exact-order projection and normalized lin
   assert.equal(result.data.lines.length, 1);
   assert.equal(result.data.lines[0].quantity, 5);
   assert.equal(result.data.apparel.label, "Marked ordered");
-  assert.match(client.queries[0].columns, /lineitems_attributes:payload->lineitems_attributes/);
-  assert.doesNotMatch(client.queries[0].columns, /amount_paid|customer|(?:^|,)payload(?:,|$)|\*/);
-  assert.deepEqual(client.queries[0].filter, ["printavo_order_id", 42]);
+  assert.deepEqual(client.queries[0], { name: "operations_order_details", options: { p_order_id: 42, p_lines: true } });
 });
 
 test("detail readers distinguish missing snapshots from invalid data or query failures", async () => {

@@ -25,8 +25,8 @@ export function isDate(value: string): boolean {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-export function nextRouteDate(today: string, weekday: 2 | 5) {
-  if (!isDate(today)) throw new Error("Choose a valid date.");
+export function nextRouteDate(today: string, weekday: number) {
+  if (!isDate(today) || !Number.isInteger(weekday) || weekday < 0 || weekday > 6) throw new Error("Choose a valid date and weekday.");
   const date = new Date(`${today}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + (weekday - date.getUTCDay() + 7) % 7);
   return date.toISOString().slice(0, 10);

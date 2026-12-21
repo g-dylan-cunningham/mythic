@@ -4,13 +4,13 @@ import { z } from "zod";
 import { createClient } from "@/utils/supabase/server";
 import { getTrackingJob } from "@/lib/activity/data";
 import { activityTime, searchPage, words } from "@/lib/activity/events";
-import { displayDeparture } from "@/lib/delivery/planning";
+import { displayDay, displayDeparture } from "@/lib/delivery/planning";
 import { ActivityTimeline } from "../activity-timeline";
 import { getSavedPrintavoOrders } from "@/lib/delivery/printavo-orders";
 import { SavedOrderContext } from "../saved-order-context";
 import { getCurrentProfile } from "@/lib/auth/current-profile";
 import { canViewOrderDetails } from "@/lib/features/feature-flags";
-import { orderDetailHref } from "@/lib/delivery/order-links";
+import { orderDetailHref, deliveryPlanHref } from "@/lib/delivery/order-links";
 import styles from "../tracking.module.css";
 
 export default async function JobTrackingDetail({ params, searchParams }: { params: Promise<{ jobId: string }>; searchParams: Promise<{ page?: string }> }) {
@@ -29,10 +29,10 @@ export default async function JobTrackingDetail({ params, searchParams }: { para
   return <>
     <Link className={styles.link} href="/job-tracking">← Find another job</Link>
     {job.printavo_order_id && canViewOrderDetails(profile) ? <p><Link className={styles.link} href={orderDetailHref(job.printavo_order_id)}>Open order #{job.visual_id || job.printavo_order_id} →</Link></p> : null}
-    <header className={styles.header}><div><p className={styles.eyebrow}>Job Tracking / Delivery progress</p><h1>{job.overview}</h1><p className={styles.muted}>{job.customer_name}{job.visual_id ? ` · Invoice #${job.visual_id}` : ""}</p><span className={styles.badge} data-status={job.status}>{words(job.status)}</span></div></header>
+    <header className={styles.header}><div><p className={styles.eyebrow}>Delivery Tracking / Delivery progress</p><h1>{job.overview}</h1><p className={styles.muted}>{job.customer_name}{job.visual_id ? ` · Invoice #${job.visual_id}` : ""}</p><span className={styles.badge} data-status={job.status}>{words(job.status)}</span></div></header>
     <section className={styles.summary} aria-label="Current delivery status">
       <article className={styles.panel}><h2>Destination</h2><p>{job.address || "Checklist task · no destination"}</p>{job.zone ? <p className={styles.muted}>Zone {job.zone}</p> : null}{job.address_error ? <p>{job.address_error}</p> : null}{job.contact_name || job.contact_phone ? <p className={styles.muted}>Contact: {job.contact_name} {job.contact_phone}</p> : null}</article>
-      <article className={styles.panel}><h2>Assigned run</h2><p>{job.run_name || "Unscheduled"}</p>{job.delivery_date && job.departure_time ? <p>{job.delivery_date} · {displayDeparture(job.departure_time)} Tulsa time</p> : null}<p className={styles.muted}>{job.driver_name || "Driver unassigned"}</p>{job.carton_count !== null && job.carton_count !== undefined ? <p className={styles.muted}>{job.carton_count} cartons</p> : null}{job.time_window ? <p className={styles.muted}>{job.time_window}</p> : null}</article>
+      <article className={styles.panel}><h2>Assigned run</h2><p>{job.run_name || "Unscheduled"}</p>{job.delivery_date && job.departure_time ? <p>{displayDay(job.delivery_date)} · {displayDeparture(job.departure_time)} Tulsa time</p> : null}<p className={styles.muted}>{job.driver_name || "Driver unassigned"}</p>{job.route_id && job.delivery_date ? <Link className={styles.link} href={deliveryPlanHref(job.delivery_date,job.route_id,job.id)}>Open assigned run →</Link> : null}{job.carton_count !== null && job.carton_count !== undefined ? <p className={styles.muted}>{job.carton_count} cartons</p> : null}{job.time_window ? <p className={styles.muted}>{job.time_window}</p> : null}</article>
       <article className={styles.panel}><h2>{job.delivered_at ? "Completion" : "Current progress"}</h2>{job.delivered_at ? <><p>{activityTime(job.delivered_at)} Tulsa time</p><p className={styles.muted}>{job.delivery_person_name || "Completed by not recorded"}{job.recipient_name ? ` · Received by ${job.recipient_name}` : ""}</p>{job.completion_notes ? <p>{job.completion_notes}</p> : null}{job.has_proof_media && job.proof_id ? <Link className={styles.link} href={`/delivery-planning/history/${job.proof_id}`}>View delivery proof ↗</Link> : null}</> : <><p>{words(job.status)}</p><p className={styles.muted}>Latest job update: {activityTime(job.updated_at)} Tulsa time</p></>}</article>
     </section>
     {saved ? <SavedOrderContext order={saved.orders[0] || null} available={saved.ok} /> : null}

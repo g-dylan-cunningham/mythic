@@ -9,14 +9,17 @@ import { displayDay, displayDeparture } from "@/lib/delivery/planning";
 import { deliveryPlanHref } from "@/lib/delivery/order-links";
 import { DeliveryAddressInput } from "@/app/delivery-planning/delivery-address-input";
 import { RunEditor } from "@/app/delivery-planning/run-editor";
+import { DeliveryDateChoices } from "@/app/delivery-planning/delivery-date-choices";
+import { defaultScheduleDate, preferredRunId } from "@/lib/delivery/standard-schedule";
 import { saveOrderSchedule, type OrderScheduleState } from "./actions";
 import styles from "./orders.module.css";
 import desk from "../delivery-planning/delivery-desk.module.css";
 
 export function OrderScheduler({ orderId, address, stop, runs, today }: { orderId: number; address: string | null; stop: OrderDeliveryStop | null; runs: RoutePlan[]; today: string }) {
   const router = useRouter();
-  const [date, setDate] = useState(stop?.delivery_routes && stop.delivery_routes.delivery_date >= today ? stop.delivery_routes.delivery_date : today);
-  const [routeId, setRouteId] = useState(stop?.route_id ?? "");
+  const initialDate=defaultScheduleDate(today,stop?.delivery_routes?.delivery_date);
+  const [date, setDate] = useState(initialDate);
+  const [routeId, setRouteId] = useState(stop?.delivery_routes?.delivery_date===initialDate ? stop.route_id??'' : preferredRunId(runs,initialDate));
   const [destination, setDestination] = useState(address ?? "");
   const [editing, setEditing] = useState(!stop?.route_id);
   const [editorSession, setEditorSession] = useState(0);
@@ -28,20 +31,20 @@ export function OrderScheduler({ orderId, address, stop, runs, today }: { orderI
     return result;
   }, { message: "" });
   const options = runs.filter(run => run.delivery_date === date);
+  const nextRun = runs.find(run => run.delivery_date > date);
   const selectedRun = options.some(run => run.id === routeId) ? routeId : "";
   return <>
     {!editing ? <button className={styles.primary} type="button" onClick={() => setEditing(true)}>Change schedule</button> : <form action={action} className={styles.scheduleForm}>
       <input type="hidden" name="order_id" value={orderId} />
       <input type="hidden" name="stop_id" value={stop?.id ?? ""} />
       <input type="hidden" name="expected" value={stop?.updated_at ?? ""} />
-      {!stop ? <><label>Confirm delivery address<DeliveryAddressInput value={destination} onChange={setDestination} required helpId={helpId} /></label><p id={helpId} className={styles.muted}>Prefilled from the saved Printavo shipping address when available. Use a full street address, city, state, and ZIP. Delivery edits stay in Mythic.</p></> : <p className={styles.muted}>Using the saved delivery destination above. <Link href={deliveryPlanHref(stop.delivery_routes?.delivery_date ?? today, stop.route_id, stop.id)}>Edit stop details in Delivery Desk →</Link></p>}
-      <div className={styles.formGrid}>
-        <label>Delivery day · Tulsa time<input name="date" type="date" min={today} value={date} onChange={event => { setDate(event.target.value); setRouteId(""); }} required disabled={pending} /></label>
+      {!stop ? <><label>Confirm delivery address<DeliveryAddressInput value={destination} onChange={setDestination} required helpId={helpId} /></label><p id={helpId} className={styles.muted}>Use a full delivery address, including city, state and ZIP. Changes stay in Mythic.</p></> : <p className={styles.muted}>Using the saved delivery destination above. <Link href={deliveryPlanHref(stop.delivery_routes?.delivery_date ?? today, stop.route_id, stop.id)}>Edit stop details in Delivery Desk →</Link></p>}
+      <DeliveryDateChoices name="date" today={today} value={date} onChange={day=>{setDate(day);setRouteId(preferredRunId(runs,day));}} disabled={pending} />
+      <div>
         <label>Delivery run<select name="route_id" value={selectedRun} onChange={event => setRouteId(event.target.value)} required disabled={pending}><option value="">Choose a run</option>{options.map(run => <option key={run.id} value={run.id}>{run.run_name} · {displayDeparture(run.departure_time)}{run.driver_name ? ` · ${run.driver_name}` : ""}</option>)}</select></label>
       </div>
-      {!options.length ? <p className={styles.muted}>No runs on this day yet.</p> : null}
+      {!options.length ? <div className={styles.emptyRun}><p>No run has been created for this day yet. Create a run below or choose another date.</p>{nextRun?<button type="button" className={styles.button} disabled={pending} onClick={()=>{setDate(nextRun.delivery_date);setRouteId(nextRun.id);}}>Use next existing run · {displayDay(nextRun.delivery_date)} · {displayDeparture(nextRun.departure_time)}</button>:null}</div> : null}
       <div className={styles.actions}><button type="button" className={styles.button} disabled={pending} onClick={() => { setEditorSession(value => value + 1); runDialog.current?.showModal(); }}>+ Create a run</button><button className={styles.primary} disabled={pending || !selectedRun}>{pending ? "Saving delivery…" : stop ? "Save schedule" : "Schedule delivery"}</button>{stop?.route_id ? <button className={styles.button} type="button" disabled={pending} onClick={() => setEditing(false)}>Cancel</button> : null}</div>
-      <p className={styles.muted}>Choose an actual delivery appointment. The Printavo order due date is shown separately.</p>
       {stop?.loaded ? <p className={styles.muted}>Changing runs clears the loading check so the new departure can be checked again.</p> : null}
     </form>}
     {state.message ? <p className={state.error ? styles.warning : styles.success} role={state.error ? "alert" : "status"}>{state.message}{state.error ? <> <button type="button" className={styles.textButton} onClick={() => router.refresh()}>Reload current delivery</button></> : null}</p> : null}

@@ -21,11 +21,13 @@
 .muted { color: #68747b; font-size: 12px; line-height: 1.75; }
 .muted a,.success a { color: #9f4836; text-decoration: underline; text-underline-offset: 3px; }
 .button,.primary { display: inline-flex; align-items: center; justify-content: center; min-height: 39px; padding: 9px 14px; border: 1px solid #d5d8d0; border-radius: 5px; background: #fff; font-size: 12px; font-weight: 650; color: #36444c; cursor: pointer; }
-.primary { background: #bc4633; border-color: #bc4633; color: #fff; }
+.primary { background: #be4331; border-color: #be4331; color: #fff; }
 .button:hover { background: #f7f7f1; }
 .primary:hover { background: #a43d2d; }
 .button:disabled,.primary:disabled { opacity: .5; cursor: not-allowed; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.refreshForm { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+.refreshForm p { margin: 0; flex: 1 1 300px; }
 .warning,.success { padding: 13px 16px; margin: 16px 0; border: 1px solid #e6d7b8; border-radius: 5px; background: #fff8e8; color: #815c2a; font-size: 12px; line-height: 1.75; }
 .success { border-color: #ceded0; background: #f0f7ee; color: #386246; }
 .scheduleForm { display: grid; gap: 15px; max-width: 850px; margin-top: 20px; padding-top: 20px; border-top: 1px solid #e1e3da; }
@@ -68,3 +70,11 @@
 .commentBody { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.8; margin-bottom: 12px; }
 .comment .textButton { font-size: 11px; color: #934635; }
 @media(max-width:760px) { .accordionSummary { padding: 19px 16px; } .accordionBody { padding: 19px 16px; } .accordionSummary h2 { font-size: 23px; } }
+
+.statusReview { color:#805a23;font-size:13px;line-height:1.65; }
+.emptyRun { display:grid;gap:12px;justify-items:start;padding:15px;border:1px solid #dedfd8;border-radius:5px;background:#faf9f5;font-size:13px;line-height:1.65; }
+.summary {scroll-margin-top:120px;}
+.button,.primary {min-height:40px;font-size:13px;}
+.muted {font-size:13px;}
+.freshness {font-size:12px;}
+@media(max-width:700px) {.scheduleForm input,.scheduleForm select {font-size:16px;}.panel {scroll-margin-top:125px;}}

@@ -497,7 +497,7 @@
 .inlineRunEditor { display:flex; flex-wrap:wrap; align-items:center; gap:7px; max-width:100%; padding:2px 0; }
 .inlineRunInput { min-width:100px; width:230px; max-width:100%; flex:1 1 150px; border:1px solid #c9cec9; border-radius:4px; background:white; padding:7px 9px; font:inherit; font-size:13px; font-weight:500; color:var(--desk-ink); }
 .inlineRunSave,.inlineRunCancel { border:1px solid var(--desk-line); border-radius:4px; padding:6px 9px; font-size:11px; font-weight:700; cursor:pointer; }
-.inlineRunSave { border-color:#df4935; background:#e64633; color:#fff; }
+.inlineRunSave { border-color:#df4935; background:#be4331; color:#fff; }
 .inlineRunCancel { background:white; color:var(--desk-muted); }
 .inlineRunSave:disabled,.inlineRunCancel:disabled,.inlineRunInput:disabled { opacity:.6; cursor:wait; }
 .inlineRunError { flex-basis:100%; color:#ae3929; font-size:11px; font-weight:500; line-height:1.5; }
@@ -507,4 +507,27 @@
 .estimateRetry { border:0; background:transparent; padding:2px 3px; color:var(--desk-red); text-decoration:underline; font:inherit; font-size:11px; cursor:pointer; }
 
 .orderTitleLink:hover { color: var(--desk-red); text-decoration: underline; text-underline-offset: 3px; }
-.plannerJob:target { outline: 2px solid #bc4633; outline-offset: 3px; scroll-margin-top: 25px; }
+.plannerJob:target { outline: 2px solid #be4331; outline-offset: 3px; scroll-margin-top: 25px; }
+
+.inboxPanel {scroll-margin-top:100px;}
+.inboxTabs {display:flex;gap:6px;padding:14px 16px 0;}
+.inboxTabs button {display:inline-flex;gap:10px;align-items:center;min-height:42px;padding:8px 14px;border:1px solid #d4d8ce;border-radius:5px;color:#4d5e65;font-size:14px;font-weight:650;background:#faf9f5;cursor:pointer;}
+.inboxTabs button[aria-pressed=true] {background:#fff0e9;border-color:#be4331;color:#9c3827;}
+.inboxTabs span {font-size:12px;}
+.candidateFilters {display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-block:18px;}
+.candidateFilters label {font-size:12px;font-weight:650;color:#56656e;flex:1 1 160px;}
+.candidateFilters label:first-child {flex-basis:100%;}
+.candidateFilters .candidateCheckbox {display:flex;align-items:center;gap:9px;font-weight:500;line-height:1.6;}
+.candidateCheckbox input {width:18px;height:18px;flex-shrink:0;accent-color:#be4331;}
+.printavoHeading h3 {font:700 23px/1.2 Georgia,serif;}
+.candidatePayment {font-weight:600;color:#32684d;}
+.candidatePayment[data-unpaid] {color:#805a23;}
+.candidateAction {color:#a13e2d;font-weight:650;}
+@media(max-width:700px) {.candidateFilters input,.candidateFilters select {font-size:16px;}.printavoIntake {padding:16px;}}
+/* Shared operational controls and readable supporting text. */
+.button,.primary {min-height:40px;font-size:13px;}
+.field {font-size:14px;}
+.plannerHelp,.emptyPlanner {font-size:13px;line-height:1.7;}
+.plannerJobMeta,.quietAction,.textAction {font-size:12px;}
+.navLinks {flex-wrap:wrap;}
+@media(max-width:700px) {.field {font-size:16px;}.headingActions {flex-wrap:wrap;}.driverJobTitle {align-items:flex-start;}.driverJob h3 {overflow-wrap:anywhere;}.driverManifestHeader {flex-wrap:wrap;gap:16px;}.driverManifestHeader .primary {white-space:normal;}.plannerJobActions {gap:8px;}}

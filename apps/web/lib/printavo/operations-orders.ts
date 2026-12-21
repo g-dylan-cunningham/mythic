@@ -10,12 +10,17 @@ import {
 export type OrderTone = "neutral" | "amber" | "green" | "blue" | "red";
 type StageGroup = "quotes" | "preproduction" | "apparel" | "production" | "fulfillment" | "closeout" | "review" | "history" | "internal";
 export type OrderStage = { label: string; group: StageGroup; tone: OrderTone; rank: number; explanation: string };
-export type OrderSource = { heading: string; lines: string[]; savedAt: string };
+export type OrderSource = { heading: string; lines: string[]; savedAt: string; checkedAt?: string | null };
 export type OperationsOrder = {
   id: number;
   number: string;
   name: string;
   customer: string | null;
+  contactName: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  salesperson: string | null;
+  paymentReview: boolean;
   statusId: number | null;
   statusName: string | null;
   stage: OrderStage;
@@ -30,6 +35,8 @@ export type OperationsOrder = {
   updatedAt: string | null;
   active: boolean;
 };
+
+function savedText(value: unknown) { return typeof value === "string" && value.trim() ? value.trim() : null; }
 
 function stage(label: string, group: StageGroup, tone: OrderTone, rank: number, explanation: string): OrderStage {
   return { label, group, tone, rank, explanation };
@@ -95,7 +102,7 @@ export function formatOrderMoney(value: number) {
 
 export function formatSnapshotTime(value: string | null) {
   if (!value || !Number.isFinite(Date.parse(value))) return "Not recorded";
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Phoenix", timeZoneName: "short" }).format(new Date(value));
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago", timeZoneName: "short" }).format(new Date(value));
 }
 
 export function orderDateKey(value: string | null | undefined) {
@@ -180,7 +187,11 @@ export function summarizeOperationsOrderFacts(order: PrintavoOrder, fetchedAt: s
     "This is the order due date, not a scheduled pickup or delivery appointment.",
   ];
   return {
-    id: summary.orderId, number: summary.orderNumber, name: summary.nickname ?? `Printavo order ${summary.orderNumber}`, customer: summary.customerName,
+    id: summary.orderId, number: summary.orderNumber, name: summary.nickname ?? `Printavo order ${summary.orderNumber}`, customer: savedText(order.customer?.company) || savedText(summary.customerName),
+    contactName: savedText(order.customer?.full_name) || savedText(order.customer?.name),
+    contactEmail: savedText(order.customer?.email), contactPhone: savedText(order.customer?.phone) || savedText(order.customer?.phone_number),
+    salesperson: savedText(order.user?.name),
+    paymentReview: payment.label === "Paid" && [56087,475421,475422,475423].includes(statusId ?? 0),
     statusId, statusName: summary.statusName, stage: orderStage,
     stageSource: { heading: statusId === null ? "Printavo order status" : `Printavo status ${statusId}`, lines: [summary.statusName ? `Saved status: “${summary.statusName}”.` : "No status label was saved.", `Shown as ${orderStage.label}.`, orderStage.explanation], savedAt: fetchedAt },
     payment, paymentSource: { heading: "Printavo payment fields", lines: [`Paid flag (stats.paid): ${paidFlag === null ? "not recorded" : String(paidFlag)}.`, `Amount paid (amount_paid): ${paidAmount === null ? "not recorded" : formatOrderMoney(paidAmount)}. Outstanding (amount_outstanding): ${balance === null ? "not recorded" : formatOrderMoney(balance)}.`, paymentRule], savedAt: fetchedAt },

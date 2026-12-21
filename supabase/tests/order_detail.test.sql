@@ -44,15 +44,15 @@ select ok((select edited_at is not null and updated_at>created_at from order_com
 select is((select created_at from order_comments where id='fd181218-0000-4000-8000-000000000101'),(select created_at from old_comment_version),'Editing preserves original creation time');
 update order_comments set body='Stale overwrite' where id='fd181218-0000-4000-8000-000000000101' and updated_at=(select updated_at from old_comment_version);
 select is((select body from order_comments where id='fd181218-0000-4000-8000-000000000101'),'Corrected comment','Stale optimistic version does not overwrite');
-select is(jsonb_array_length(order_activity_page(889181218,1,false)->'events'),2,'Creation and edit appear in order activity');
+select is((select count(*)::int from jsonb_array_elements(order_activity_page(889181218,1,false)->'events') e where e->>'category'='comments'),2,'Creation and edit appear in order activity');
 select is(order_activity_page(889181218,1,false)#>>'{events,0,category}','comments','Events carry a category for future filters');
 select ok(not(order_activity_page(889181218)::text like '%Corrected comment%'),'Comment body not duplicated into activity');
 insert into delivery_routes(id,delivery_date,run_name) values('fd181218-0000-4000-8000-000000000201',current_date+1,'Order activity QA');
 insert into delivery_stops(id,source_kind,source_id,printavo_order_id,overview,stop_type,route_id)
  values('fd181218-0000-4000-8000-000000000301','printavo','889181218',889181218,'Order activity QA','delivery','fd181218-0000-4000-8000-000000000201');
 update delivery_routes set driver_name='QA driver' where id='fd181218-0000-4000-8000-000000000201';
-select is(jsonb_array_length(order_activity_page(889181218,1,false)->'events'),2,'Delivery events excluded when feature is disabled');
-select is(jsonb_array_length(order_activity_page(889181218,1,true)->'events'),4,'Order activity includes delivery and related run changes once');
+select ok(not exists(select 1 from jsonb_array_elements(order_activity_page(889181218,1,false)->'events') e where e->>'category'='delivery'),'Delivery events excluded when feature is disabled');
+select is((select count(*)::int from jsonb_array_elements(order_activity_page(889181218,1,true)->'events') e where e->>'category'='delivery'),2,'Order activity includes delivery and related run changes once');
 select ok(exists(select 1 from jsonb_array_elements(order_activity_page(889181218,1,true)->'events') e
   where e->>'action'='delivery.job_created' and e#>'{metadata,changes,overview,before}'='null'::jsonb),'Delivery field changes retain explicit null previous values');
 select ok(not(order_activity_page(889181219,1,true)::text like '%Order activity QA%'),'Activity excludes other orders');

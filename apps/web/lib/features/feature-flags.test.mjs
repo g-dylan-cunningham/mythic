@@ -5,6 +5,7 @@ import {
   dashboardTools,
   canImportPrintavoDelivery,
   canViewOrderDetails,
+  canViewOrderDesk,
   canAccessFeature,
 } from "./feature-flags.ts";
 
@@ -48,13 +49,13 @@ function profile(overrides = {}) {
 }
 
 test("shared order details allow internal delivery staff without granting raw order access", () => {
-  assert.equal(canViewOrderDetails(profile(), activeFlags), true);
+  assert.equal(canViewOrderDetails(profile()), true);
   assert.equal(canAccessFeatureWithFlags(profile(), "printavoFetching", activeFlags), false);
-  assert.equal(canViewOrderDetails(profile({ role: "customer" }), activeFlags), false);
-  assert.equal(canViewOrderDetails(profile({ is_active: false }), activeFlags), false);
-  assert.equal(canViewOrderDetails(profile(), { ...activeFlags, deliveryDesk: false }), false);
-  assert.equal(canViewOrderDetails(profile({ role: "owner" }), { ...activeFlags, deliveryDesk: false }), true);
-  assert.equal(canViewOrderDetails(profile({ role: "owner" }), { ...activeFlags, deliveryDesk: false, printavoFetching: false }), false);
+  assert.equal(canViewOrderDetails(profile({ role: "customer" })), false);
+  assert.equal(canViewOrderDetails(profile({ is_active: false })), false);
+  assert.equal(canViewOrderDesk(profile()), true);
+  assert.equal(canViewOrderDetails(profile({ role: "owner" })), true);
+  assert.equal(canViewOrderDesk(null), false);
 });
 
 test("sales staff can use S&S inventory but not admin Printavo sync", () => {
@@ -201,6 +202,20 @@ test("job tracking is internal and audit review is owner/admin only", () => {
     for (const feature of ["jobTracking", "auditReview"]) {
       assert.equal(canAccessFeatureWithFlags(account, feature, { ...activeFlags, [feature]: false }), false);
       assert.equal(canAccessFeatureWithFlags({ ...account, is_active: false }, feature, activeFlags), false);
+    }
+  }
+});
+
+
+test("every active employee can read orders but only seniors and owners/admins can fetch", () => {
+  for (const role of ["owner", "admin", "staff", "customer"]) {
+    for (const authority_level of ["junior_employee", "senior_employee", "junior_manager", "senior_manager", "director"]) {
+      const account = profile({ role, authority_level });
+      assert.equal(canViewOrderDesk(account), role !== "customer");
+      assert.equal(canViewOrderDetails(account), role !== "customer");
+      assert.equal(canAccessFeatureWithFlags(account, "printavoFetching", activeFlags), role === "owner" || role === "admin" || role === "staff" && authority_level !== "junior_employee");
+      assert.equal(canViewOrderDesk({ ...account, is_active: false }), false);
+      assert.equal(canAccessFeatureWithFlags({ ...account, is_active: false }, "printavoFetching", activeFlags), false);
     }
   }
 });

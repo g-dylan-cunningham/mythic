@@ -33,8 +33,8 @@ export default async function DeliveryHistory({ searchParams }: { searchParams: 
       <p>{proof.visual_id ? `Invoice #${proof.visual_id} · ` : ""}{proof.delivery_method === "manual" ? "Task completion" : proof.delivery_method === "dropoff" ? "Drop-off" : "Customer handoff"}{proof.delivery_person_name ? ` · ${proof.delivery_person_name}` : ""}{proof.recipient_name ? ` · Received by ${proof.recipient_name}` : ""}</p>
       {proof.notes ? <p className="whitespace-pre-wrap">{proof.notes}</p> : null}
       {proof.photo_key || proof.signature_key ? <Link className={styles.textAction} href={`/delivery-planning/history/${proof.id}`}>View delivery proof ↗</Link> : null}
-    </article>) : <p className={styles.emptyPlanner}>No completion records match these filters. Historical records from the original tool will appear after their separate import.</p>}</section>
+    </article>) : <p className={styles.emptyPlanner}>No saved completions match these filters. Try another search or date range.</p>}</section>
     <nav className={styles.pagination} aria-label="Completion history pages">{page > 1 ? <Link className={styles.button} href={paginationUrl(page - 1)}>← Previous</Link> : <span />}{page * 25 < (result.count || 0) ? <Link className={styles.button} href={paginationUrl(page + 1)}>Next →</Link> : null}</nav>
-    {canAccessFeature(profile, "jobTracking") ? <p className={styles.subtitle}>Looking for an unfinished job or its activity? <Link className={styles.textAction} href="/job-tracking">Open Job Tracking →</Link></p> : null}
+    {canAccessFeature(profile, "jobTracking") ? <p className={styles.subtitle}>Looking for an unfinished job or its activity? <Link className={styles.textAction} href="/job-tracking">Open Delivery Tracking →</Link></p> : null}
   </div>;
 }

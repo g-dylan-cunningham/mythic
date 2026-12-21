@@ -2,11 +2,13 @@
 
 import { useId, useRef, useState, type ReactNode } from "react";
 import { PendingSubmitButton } from "@/app/components/pending-submit-button";
-import { hasVerifiedDestination, nextRouteDate } from "@/lib/delivery/policy";
+import { hasVerifiedDestination } from "@/lib/delivery/policy";
+import { defaultScheduleDate } from "@/lib/delivery/standard-schedule";
 import { deliveryAddressError } from "@/lib/delivery/address";
 import { archiveStop, scheduleStop } from "./actions";
 import { useStopSelection } from "./route-workspace";
 import { VerifyAddressButton } from "./verify-address-button";
+import { DeliveryDateChoices } from "./delivery-date-choices";
 import styles from "./delivery-desk.module.css";
 
 type ReadyStop = {
@@ -28,22 +30,16 @@ type ReadyStop = {
   requiresAddress: boolean;
 };
 
-function formatDate(date: string) {
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
-}
-
 export function ReadyStopRow({ stop, date, today, children }: { stop: ReadyStop; date: string; today: string; children: ReactNode }) {
   const selection = useStopSelection();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [detailsSession, setDetailsSession] = useState(0);
-  const [scheduledDate, setScheduledDate] = useState(stop.scheduled && stop.scheduled >= today ? stop.scheduled : date < today ? today : date);
+  const [scheduledDate, setScheduledDate] = useState(defaultScheduleDate(today,stop.scheduled));
   const dialog = useRef<HTMLDialogElement>(null);
   const detailsDialog = useRef<HTMLDialogElement>(null);
   const id = useId();
   const active = selection?.id === stop.id;
   const details = stop.other_details || stop.driver_instructions || (stop.contact_name ? `Contact: ${stop.contact_name}` : "—");
-  const tuesday = nextRouteDate(today, 2);
-  const friday = nextRouteDate(today, 5);
   const addressError = deliveryAddressError(stop.address || "", stop.requiresAddress);
   const verified = hasVerifiedDestination(stop);
 
@@ -99,12 +95,7 @@ export function ReadyStopRow({ stop, date, today, children }: { stop: ReadyStop;
         <p id={`${id}-schedule-description`}>{stop.overview}</p>
         <form action={scheduleStop} className={styles.scheduleForm}>
           <input type="hidden" name="stop_id" value={stop.id} />
-          <div className={styles.scheduleShortcuts}>
-            <button type="button" aria-pressed={scheduledDate === tuesday} onClick={() => setScheduledDate(tuesday)}><strong>{tuesday === today ? "Today · Tuesday" : "Next Tuesday"}</strong><span>{formatDate(tuesday)}</span></button>
-            <button type="button" aria-pressed={scheduledDate === friday} onClick={() => setScheduledDate(friday)}><strong>{friday === today ? "Today · Friday" : "Next Friday"}</strong><span>{formatDate(friday)}</span></button>
-          </div>
-          <label className={styles.label}>Route date · or choose a special date<input className={styles.field} type="date" name="date" min={today} value={scheduledDate} onChange={(event) => setScheduledDate(event.target.value)} required /></label>
-          <p>Standard runs are Tuesday and Friday, 10:00 AM–2:00 PM. Route dates use Tulsa time.</p>
+          <DeliveryDateChoices name="date" today={today} value={scheduledDate} onChange={setScheduledDate} />
           <div className={styles.scheduleDialogActions}><button type="button" className={styles.button} onClick={() => dialog.current?.close()}>Cancel</button><PendingSubmitButton className={styles.primary} disabled={!scheduledDate || scheduledDate < today} pendingLabel="Scheduling…">Schedule stop</PendingSubmitButton></div>
         </form>
       </dialog>

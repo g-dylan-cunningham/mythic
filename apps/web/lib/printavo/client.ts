@@ -1,3 +1,5 @@
+import { defaultPrintavoRequestGate, type PrintavoRequestGate } from "./request-limit.ts";
+
 type PrintavoConnectionResult =
   | {
       ok: true;
@@ -21,6 +23,9 @@ export type PrintavoOrder = {
   custom_created_at?: string | null;
   customer?: {
     company?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    phone_number?: string | null;
     full_name?: string | null;
     name?: string | null;
   } | null;
@@ -68,7 +73,8 @@ export type PrintavoOrdersResponse = {
   data?: PrintavoOrder[];
 };
 
-type PrintavoJsonRequestOptions = {
+export type PrintavoJsonRequestOptions = {
+  requestGate?: PrintavoRequestGate;
   maxRetries?: number;
   requestTimeoutMs?: number;
   maxRetryDelayMs?: number;
@@ -205,8 +211,10 @@ async function mutatePrintavoJson<T>(
   },
 ): Promise<T> {
   let lastError: unknown = null;
+  const gate = await defaultPrintavoRequestGate();
 
   for (let attempt = 0; attempt <= 3; attempt += 1) {
+    await gate.acquire();
     try {
       const response = await fetch(url, {
         method,
@@ -224,6 +232,7 @@ async function mutatePrintavoJson<T>(
       }
 
       const retryable = response.status === 429 || response.status >= 500;
+      if (response.status === 429) await gate.cooldown(retryAfterMs(response.headers.get("retry-after")) ?? 5000);
 
       if (!retryable || attempt >= 3) {
         throw new PrintavoHttpError(
@@ -267,11 +276,14 @@ export async function fetchPrintavoJson<T>(
     requestTimeoutMs,
     maxRetryDelayMs,
     retryBaseDelayMs = 1500,
+    requestGate,
   }: PrintavoJsonRequestOptions = {},
 ): Promise<T> {
   let lastError: unknown = null;
+  const gate = requestGate ?? await defaultPrintavoRequestGate();
 
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    await gate.acquire();
     try {
       const response = await fetch(url, {
         method: "GET",
@@ -288,6 +300,7 @@ export async function fetchPrintavoJson<T>(
       }
 
       const retryable = response.status === 429 || response.status >= 500;
+      if (response.status === 429) await gate.cooldown(retryAfterMs(response.headers.get("retry-after")) ?? 5000);
 
       if (!retryable || attempt >= maxRetries) {
         throw new PrintavoHttpError(
@@ -512,7 +525,7 @@ export async function fetchPrintavoOrdersPage({
   });
 }
 
-export async function fetchPrintavoOrder(orderId: number) {
+export async function fetchPrintavoOrder(orderId: number, options: PrintavoJsonRequestOptions = {}) {
   const config = getPrintavoConfig();
 
   if (!config.ok) {
@@ -526,7 +539,7 @@ export async function fetchPrintavoOrder(orderId: number) {
   url.searchParams.set("email", config.email);
   url.searchParams.set("token", config.token);
 
-  const order = await fetchPrintavoJson<PrintavoOrder>(url);
+  const order = await fetchPrintavoJson<PrintavoOrder>(url, options);
 
   if (order.id !== orderId) {
     throw new Error("Printavo returned a different order than requested.");

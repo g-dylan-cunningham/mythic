@@ -24,7 +24,7 @@ function formatDateTime(value: string | null) {
     hour: "numeric",
     minute: "2-digit",
     month: "short",
-    timeZone: "America/Phoenix",
+    timeZone: "America/Chicago",
     timeZoneName: "short",
     year: "numeric",
   }).format(new Date(value));

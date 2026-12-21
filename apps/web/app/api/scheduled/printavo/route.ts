@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const context = scheduledPrintavoContext(request.headers, config);
   if (!context) return Response.json({ skipped: "outside_schedule_or_stale" }, { headers });
   try {
-    const result = await runCoordinatedPrintavoFetch(createWorkerClient(), { origin: "scheduled", slot: context.slot, options: config.fetch });
+    const result = await runCoordinatedPrintavoFetch(createWorkerClient(), { origin: "scheduled", slot: context.slot, options: config.fetch, coverage: config.coverage });
     return Response.json(result, { headers });
   } catch {
     return Response.json({ error: "Printavo sync could not finish. Review the fetch history." }, { status: 503, headers });

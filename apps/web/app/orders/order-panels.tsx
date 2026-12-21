@@ -40,7 +40,7 @@ function ApparelItems({ orderId }: { orderId: number }) {
 function OrderActivity({ orderId, revision }: { orderId: number; revision: number }) {
   const [page, setPage] = useState(1);
   const section = useOrderSection<OrderActivityPage>(`/orders/${orderId}/sections/activity?page=${page}`, revision);
-  return <Accordion title="Order activity" description="Comments and recorded delivery changes · Newest first" open={section.open} onOpenChange={section.setOpen} pending={section.pending} error={section.error} retry={section.reload}>
+  return <Accordion title="Order activity" description="Comments, delivery changes, and authorized Printavo activity · Newest first" open={section.open} onOpenChange={section.setOpen} pending={section.pending} error={section.error} retry={section.reload}>
     {section.data ? <><p className={styles.muted}>Times shown in Tulsa time.</p>{section.data.events.length ? <ActivityTimeline events={section.data.events} /> : <p className={styles.muted}>No activity has been recorded for this order yet.</p>}<PageControls page={page} hasMore={section.data.hasMore} pending={section.pending} onPage={setPage} reload={section.reload} /></> : null}
   </Accordion>;
 }

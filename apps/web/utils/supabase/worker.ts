@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { getSupabaseConfig } from "./config";
+import { getSupabaseConfig } from "./config.ts";
 
 export function createWorkerClient() {
   const config = getSupabaseConfig();

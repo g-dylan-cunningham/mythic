@@ -35,7 +35,7 @@ function formatDate(value: string | null) {
     ? value
     : new Intl.DateTimeFormat("en-US", {
         dateStyle: "medium",
-        timeZone: "America/Phoenix",
+        timeZone: "America/Chicago",
       }).format(parsed);
 }
 

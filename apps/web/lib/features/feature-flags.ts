@@ -1,4 +1,4 @@
-import type { Profile } from "@/lib/auth/roles";
+import { isSeniorDepartmentMember, type Profile } from "../auth/roles.ts";
 import { migratedTools } from "../tools/catalog.ts";
 import { apparelOrderingRollout } from "../apparel-ordering/rollout.ts";
 
@@ -67,6 +67,7 @@ export function canAccessFeatureWithFlags(
     case "productionSuite":
       return profile.role === "staff";
     case "printavoFetching":
+      return profile.role === "staff" && isSeniorDepartmentMember(profile.authority_level);
     case "printavoScheduledFetching":
     case "operationalReports":
       return false;
@@ -86,8 +87,13 @@ export function canImportPrintavoDelivery(profile: FeatureAccessProfile | null |
   return canAccessFeatureWithFlags(profile, "deliveryDesk", flags) && profile?.role !== "customer";
 }
 
-export function canViewOrderDetails(profile: FeatureAccessProfile | null | undefined, flags = featureFlags) {
-  return canAccessFeatureWithFlags(profile, "printavoFetching", flags) || canImportPrintavoDelivery(profile, flags);
+// Reading saved order facts is independent of vendor fetching and delivery tools.
+export function canViewOrderDesk(profile: FeatureAccessProfile | null | undefined) {
+  return !!profile?.is_active && ["owner", "admin", "staff"].includes(profile.role);
+}
+
+export function canViewOrderDetails(profile: FeatureAccessProfile | null | undefined) {
+  return canViewOrderDesk(profile);
 }
 
 export const dashboardTools = [
@@ -104,7 +110,7 @@ export const dashboardTools = [
     description: "Find delivery jobs, check their current status, and follow their activity.",
     feature: "jobTracking",
     href: "/job-tracking",
-    label: "Job Tracking",
+    label: "Delivery Tracking",
     source: "Mythic Press",
   },
   {
@@ -127,7 +133,7 @@ export const dashboardTools = [
       "Fetch recent Printavo orders and inspect ingestion health without creating production work.",
     feature: "printavoFetching",
     href: "/reporting/printavo-sync",
-    label: "Printavo Fetching",
+    label: "Printavo Sync",
     source: "Printavo",
   },
 ] as const satisfies ReadonlyArray<{

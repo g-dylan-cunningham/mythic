@@ -41,7 +41,7 @@ export default async function AuditReview({ searchParams }: { searchParams: Prom
       <button className={styles.primary}>Review activity</button><Link className={styles.link} href="/audit-review">Clear filters</Link>
     </form>
     {people.error ? <p role="alert" className={styles.notice}>Employee filters could not be loaded. Refresh to retry.</p> : null}
-    {invalidRange ? <p role="alert" className={styles.notice}>Choose a start date on or before the end date.</p> : !result ? <p role="alert" className={styles.notice}>Audit activity could not be loaded. Check this environment’s audit migration, then refresh.</p> : <>
+    {invalidRange ? <p role="alert" className={styles.notice}>Choose a start date on or before the end date.</p> : !result ? <p role="alert" className={styles.notice}>Audit activity could not be loaded. Refresh to retry; if the problem continues, contact an administrator.</p> : <>
       <p className={styles.count}>{result.count} matching event records · Page {page}. Related effects share an action group; event counts do not measure time worked.</p>
       {result.events.length ? <ActivityTimeline events={result.events} audit /> : <p className={styles.empty}>No recorded events match these filters.</p>}
       {result.count > 25 ? <p className={styles.activityScope}>Related events are grouped within each page; an action may continue on another page.</p> : null}

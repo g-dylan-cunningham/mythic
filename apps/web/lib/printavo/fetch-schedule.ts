@@ -10,6 +10,8 @@ export const printavoFetchConfigSchema = z.object({
     z.object({ ...named, from: clock, through: clock, everyMinutes: z.number().int().min(15).max(1440), includeEnd: z.boolean() })
       .refine(value => value.from <= value.through, "Check windows must end on the same day after they start."),
   ])).min(1).refine(values => new Set(values.map(value => value.name)).size === values.length, "Check names must be unique."),
+  coverage: z.object({ initialLookbackHours: z.number().int().min(1).max(720).default(48), maxPages: z.number().int().min(3).max(100), budgetMs: z.number().int().min(90000).max(140000),
+    overlapSeconds: z.number().int().min(60).max(3600) }).default({ initialLookbackHours: 48, maxPages: 40, budgetMs: 140000, overlapSeconds: 120 }),
   fetch: z.object({ perPage: z.number().int().min(1).max(100), maxPages: z.number().int().min(1).max(3), pageDelayMs: z.number().int().min(2000).max(5000),
     retryBaseDelayMs: z.number().int().min(5000).max(10000), maxRetries: z.number().int().min(0).max(1), requestTimeoutMs: z.number().int().min(1000).max(20000) }),
 });
