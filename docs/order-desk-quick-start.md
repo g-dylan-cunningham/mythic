@@ -53,6 +53,11 @@
 
 ## Refresh and permissions
 
+- Click your name in the header for **Your profile** and **Change password**.
+  Department/access corrections go through your administrator. First-time setup
+  and forgotten passwords use **First time here or forgot your password?** on
+  the login page, which emails a setup link for an existing account.
+
 - **Reload saved view** reads Mythic's saved data; it does not contact Printavo.
 - Owners/admins and senior employees/managers can use **Printavo Sync** or an
   individual order refresh. Junior employees can read the saved orders.

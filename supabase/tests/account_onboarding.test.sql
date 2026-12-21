@@ -1,0 +1,18 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=public,extensions;
+select no_plan();
+select ok(has_column_privilege('service_role','public.profiles','id','SELECT'),'Server account maintenance can check profile IDs');
+select ok(has_column_privilege('service_role','public.profiles','role','SELECT'),'Server account maintenance can check profile roles');
+select ok(not has_column_privilege('anon','public.profiles','role','SELECT'),'Anonymous callers cannot read profile roles');
+select ok((select relrowsecurity from pg_class where oid='public.profiles'::regclass),'Profile row security remains enabled');
+insert into auth.users(id,email) values('ac202612-0000-4000-8000-000000000001','profile-security@example.invalid');
+update profiles set role='staff' where id='ac202612-0000-4000-8000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','ac202612-0000-4000-8000-000000000001',true);
+select is((select role::text from profiles where id=auth.uid()),'staff','Employees can read their own profile');
+update profiles set role='owner',authority_level='director' where id=auth.uid();
+select is((select role::text from profiles where id=auth.uid()),'staff','Employees cannot promote their own role');
+select is((select authority_level::text from profiles where id=auth.uid()),'junior_employee','Friendly labels do not grant employees authority changes');
+select * from finish();
+rollback;

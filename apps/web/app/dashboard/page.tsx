@@ -7,6 +7,7 @@ import { operationsBusinessDate } from "@/lib/printavo/operations-orders";
 import { createClient } from "@/utils/supabase/server";
 import { OperationsOrderList } from "./operations-order-list";
 import styles from "./operations-desk.module.css";
+import { teamLabel,roleLabel } from "@/lib/auth/profile-display";
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<Record<string,string|string[]|undefined>> }) {
   const params = await searchParams;
@@ -25,7 +26,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <h2 className={styles.toolsHeading}>Your tools</h2>
         {availableTools.length ? <nav className={styles.toolLinks}>{availableTools.map(tool => <Link key={tool.feature} href={tool.href} className={styles.toolLink}>{tool.label}<span aria-hidden="true">↗</span></Link>)}</nav> : <p className={styles.subtitle}>No tools are assigned to your account yet.</p>}
       </section>
-      <details className={styles.account}><summary>{profile.full_name || profile.email || "Your account"} · Account details</summary><p>{[profile.department, profile.role, profile.authority_level].filter(Boolean).map(value => value?.replaceAll("_", " ")).join(" · ")}</p><p>Signed in as {profile.email ?? user.email}.</p></details>
+      <details className={styles.account}><summary>{profile.full_name || profile.email || "Your account"} · Account details</summary><p>{teamLabel(profile)} · {roleLabel(profile.role)}</p><p>Signed in as {profile.email ?? user.email}.</p><Link href="/account">Your profile & password →</Link></details>
     </div>
   </main>;
 }

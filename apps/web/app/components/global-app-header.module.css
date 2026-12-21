@@ -3,6 +3,8 @@
 .navigation {display:flex;align-items:center;gap:12px;min-width:0;}
 .account {display:flex;justify-content:flex-end;align-items:center;gap:12px;min-width:0;}
 .identity {min-width:0;text-align:right;}
+.identity:hover .name {color:#eea87b;}
+.identity:focus-visible {outline:2px solid #eea87b;outline-offset:4px;border-radius:3px;}
 .name {font-size:14px;font-weight:550;color:#f5f3ed;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .role {font-size:12px;color:#a4a79e;text-transform:capitalize;}
 .logout {min-height:40px;padding:7px 12px;border:1px solid #53574e;border-radius:5px;font-size:13px;color:#e5e7df;cursor:pointer;}

@@ -5,7 +5,7 @@ Done means implemented and verified locally. Hosted migration/deployment and
 employee acceptance are separate: the last shared hosted dry run listed only
 `20261220135929_employee_order_access_run_names.sql` as pending.
 
-The current implementation passed 180 application tests, 346 database assertions,
+The current implementation passed 188 application tests, 353 database assertions,
 all 37 database/application stage-mapping comparisons, lint, TypeScript, and
 production and retained-feature build checks. Browser checks cover combined
 search/return, source labels, salesperson-association controls, paid-status review,
@@ -97,6 +97,13 @@ workflow. Ready means implementation can proceed independently once authorized.
 | 36 | Short role-specific onboarding walkthrough | Pilot validation pending | 5 | S–M | Quick-start guide and role-specific pilot tasks prepared; employee trial remains. |
 
 ## Release and follow-up
+
+Account onboarding follow-up: profile, friendly team labels, authenticated password
+changes, verified invite/recovery setup, and shared-password retirement tooling
+are implemented locally. See [the hosted setup guide](../account-onboarding.md).
+Apply `20261221052006_account_onboarding_profile_lookup.sql` for the offline
+maintenance tool's profile ID/role lookup. Hosted Auth configuration, SMTP,
+template installation and real employee onboarding remain deployment steps.
 
 1. Apply `20261220144224_operations_workspace_queries.sql`, then
    `20261220222611_configurable_order_aging.sql` to hosted Supabase after the

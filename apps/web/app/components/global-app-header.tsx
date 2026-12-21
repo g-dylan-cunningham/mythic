@@ -14,6 +14,7 @@ import {
 import { hoverTextCopy } from "@/lib/ui-copy/hovertext-copy";
 import { createClient } from "@/utils/supabase/server";
 import { canAccessFeature, canViewOrderDesk, dashboardTools } from "@/lib/features/feature-flags";
+import { teamLabel } from "@/lib/auth/profile-display";
 
 type HeaderProfile = {
   authority_level: AuthorityLevel;
@@ -28,16 +29,8 @@ function displayName(profile: HeaderProfile | null, email: string | undefined) {
   return profile?.full_name || profile?.email || email || "Signed in";
 }
 
-function roleLabel(role: string | undefined) {
-  return role ? role.replaceAll("_", " ") : "active";
-}
-
 function orgLabel(profile: HeaderProfile | null) {
-  if (!profile?.department) {
-    return roleLabel(profile?.role);
-  }
-
-  return `${profile.department.replaceAll("_", " ")} · ${profile.authority_level.replaceAll("_", " ")}`;
+  return profile ? teamLabel(profile) : 'Your account';
 }
 
 export async function GlobalAppHeader() {
@@ -70,7 +63,7 @@ export async function GlobalAppHeader() {
         <div className={styles.brand}><HoverText text={hoverTextCopy.links.dashboard}><Link className="text-sm font-semibold tracking-tight text-neutral-100 hover:text-orange-200" href="/dashboard">Mythic Operations</Link></HoverText></div>
         <div className={styles.navigation}><Suspense fallback={null}><PrimaryNavigation links={primaryLinks}/></Suspense>{moreTools.length?<Suspense fallback={null}><ToolsMenu tools={moreTools.map(({href,label})=>({href,label}))}/></Suspense>:null}</div>
         <div className={styles.account}>
-          <div className={styles.identity}><p className={styles.name}>{displayName(profile,user.email)}</p><p className={styles.role}>{orgLabel(profile)}</p></div>
+          <Link href="/account" className={styles.identity} aria-label={`Your profile · ${displayName(profile,user.email)}`}><p className={styles.name}>{displayName(profile,user.email)}</p><p className={styles.role}>{orgLabel(profile)}</p></Link>
           <form action={signOut}><HoverText text={hoverTextCopy.actions.signOut}><PendingSubmitButton className={styles.logout} pendingLabel="Signing out">Logout</PendingSubmitButton></HoverText></form>
         </div>
       </div>

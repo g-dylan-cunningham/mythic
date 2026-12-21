@@ -3,50 +3,23 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 
-function getErrorMessage(error: unknown) {
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-
-  if (
-    error &&
-    typeof error === "object" &&
-    "message" in error &&
-    typeof error.message === "string" &&
-    error.message
-  ) {
-    return error.message;
-  }
-
-  if (typeof error === "string" && error) {
-    return error;
-  }
-
-  return "Sign in failed. Check your email and password.";
-}
-
-function redirectWithError(message: unknown): never {
-  const safeMessage = getErrorMessage(message);
-
-  redirect(`/login?error=${encodeURIComponent(safeMessage)}`);
-}
-
 export async function signIn(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
-  if (!email || !password) {
-    redirectWithError("Enter an email and password.");
-  }
+  if (!email || email.length>320 || !password || password.length>1024) redirect('/login?error=invalid');
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data,error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
 
-  if (error) {
-    redirectWithError(error);
+  if (error || !data.user) redirect('/login?error=invalid');
+  const profile=await supabase.from('profiles').select('is_active,role').eq('id',data.user.id).maybeSingle();
+  if (profile.error || !profile.data?.is_active) {
+    await supabase.auth.signOut({scope:'local'});
+    redirect('/login?error=inactive');
   }
 
   redirect("/dashboard");
