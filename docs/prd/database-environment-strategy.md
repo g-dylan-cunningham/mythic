@@ -1,5 +1,13 @@
 # Database Environment Strategy
 
+**Historical POC strategy.** Current setup and data-preservation instructions are
+in [README.md](../../README.md#database-and-employee-onboarding) and
+[AGENTS.md](../../AGENTS.md). Existing local data can include real Printavo
+snapshots; it is not automatically disposable. Do not execute the reset/seed
+sequence below on a database with needed records. The hosted target still called
+`development` can serve the live app; verify actual targets and migration history.
+Banner added December 24, 2026; the original POC proposal is preserved below.
+
 Last updated: 2026-07-14
 
 Purpose: define how Mythic should work between the local Supabase database and
@@ -97,8 +105,8 @@ Production is out of scope for the POC.
 
 Update:
 
-- [Data Model](/Users/gdylanc/workspace/mythic/mythic/docs/prd/data-model.md)
-- [Workflow Config](/Users/gdylanc/workspace/mythic/mythic/docs/prd/workflow-config.md)
+- [Data Model](data-model.md)
+- [Workflow Config](workflow-config.md)
 
 ### 2. Create A Migration
 

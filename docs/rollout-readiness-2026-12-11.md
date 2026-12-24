@@ -1,5 +1,12 @@
 # Mythic feature inventory and pilot recommendation
 
+**Historical assessment, not current readiness.** Later code and the
+[UX checklist](prd/ux-audit-checklist.md) supersede parts of this inventory.
+The parallel-pilot recommendation below is replaced by the Dylan/Cole-first
+sequence in [ROADMAP.md](../ROADMAP.md). Hosted status and security observations
+are dated evidence, not claims about the current deployment. Banner added
+December 24, 2026; original findings remain below.
+
 Reviewed December 11, 2026. This is an assessment, not a change to application access or deployment settings.
 
 ## Recommendation

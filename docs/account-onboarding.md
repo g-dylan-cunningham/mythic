@@ -1,5 +1,12 @@
 # Mythic accounts: hosted setup and employee onboarding
 
+Rollout context refreshed December 24, 2026. Follow the current
+[roadmap](../ROADMAP.md): Dylan's named support account first with Cole's
+approval, Cole next, a joint pilot, then Team administration before Allison,
+Haley, and remaining staff. This runbook describes the technical steps; it does
+not imply hosted settings are already configured or authorize a bulk rollout.
+See [HANDOFF.md](../HANDOFF.md) for outstanding verification.
+
 The app now has `/account` (profile), `/account/password` (change password),
 `/account/recover` (existing-account setup or recovery), and `/auth/confirm`
 (invite/recovery link → choose password). Click your name in the header to open
@@ -22,9 +29,12 @@ after the migration. These instructions configure the hosted
 Supabase project used by Vercel, not the local Docker project. Hosted settings
 and email sending have not been changed automatically.
 
-## 1. Secure your owner account first
+## 1. Secure the pilot owner accounts
 
-1. Sign into the deployed Mythic app using your existing owner/admin account.
+1. After Cole approves Dylan's named account and application-owner access,
+   test that account's setup/recovery flow. Keep development/support actions
+   attributed to Dylan, not Cole's credentials. Then use the same process for
+   Cole's existing account; do not recreate it or share his password.
 2. Click your name → **Change password**. Enter your current password and choose
    a private password/passphrase of at least 12 characters.
 3. Sign in again, then verify sign-in in a separate private browser window.
@@ -68,9 +78,12 @@ never call `signUp` or create users.
 
 Under **Authentication → URL Configuration**:
 
-1. Set **Site URL** to your actual production app origin, e.g.
-   `https://YOUR-MYTHIC-APP.vercel.app`, without a trailing slash or path.
-2. Add `https://YOUR-MYTHIC-APP.vercel.app/auth/confirm` to **Redirect URLs**.
+1. After verifying the custom domain, set **Site URL** to
+   `https://ops.mythic.press`, without a trailing slash or path. The existing
+   `https://mythic-kappa.vercel.app` deployment address is not proof the custom
+   domain is ready. Keep a working configuration until the switch is tested.
+2. Add `https://ops.mythic.press/auth/confirm` to **Redirect URLs**. Review any
+   older allowed production URL deliberately during the transition.
 3. Add localhost URLs only if you intentionally test hosted Auth against local
    code. Prefer local Supabase for development and exact production URLs for
    staff onboarding; avoid broad preview wildcards.
@@ -86,8 +99,10 @@ is limited, and is not intended for employee onboarding. Custom SMTP is availabl
 on the Free plan. Employees do not need Supabase organization/team access.
 [Supabase SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 
-1. Choose an SMTP provider. Resend is one supported option; an existing business
-   email provider with transactional SMTP is also fine.
+1. The selected provider is Resend, with Mythic-controlled ownership/recovery.
+   Verify its actual account/domain status rather than assuming the earlier
+   account request completed. This supplies delivery; Supabase still generates
+   the Auth email and manages its token/password flow.
 2. Verify a sending domain/subdomain with that provider. Add the DNS records it
    supplies (usually verification/DKIM/SPF records), and wait for verification.
 3. Choose a sender, e.g. `accounts@YOUR-DOMAIN`, and sender name
@@ -187,6 +202,9 @@ Do not run development seed scripts against production: they reset demo password
 
 ## 8. Have existing employees claim their accounts
 
+Use this first for the agreed owner pilot. Broader employee onboarding waits
+until the Team tools and roster/access review in [ROADMAP.md](../ROADMAP.md).
+
 1. Send the pilot employee the production app's `/account/recover` URL.
 2. They enter their existing work email and choose **Email me a setup link**.
 3. They follow the email link, set a private password, then sign in normally.
@@ -201,6 +219,10 @@ limits and Site URL. A consumed link must be replaced if saving the password
 fails; the form provides a new-link path. Raw provider errors are not shown.
 
 ## 9. Invite a genuinely new employee
+
+These are manual Supabase bootstrap instructions. The planned in-app Team page
+does not exist yet. Its invitation/access/audit behavior and owner safeguards
+must be implemented and tested before delegated employee administration.
 
 1. Go to **Authentication → Users → Add user → Send invitation** (label may be
    **Invite user**) and enter their actual work email.

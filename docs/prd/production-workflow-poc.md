@@ -66,7 +66,7 @@ Prove this loop:
 ## First Workflow
 
 Use `screen_printing_v1` from
-[production-process-tree.md](/Users/gdylanc/workspace/mythic/mythic/docs/business-docs/production-process-tree.md).
+[production-process-tree.md](../business-docs/production-process-tree.md).
 
 Initial tracks:
 

@@ -1,5 +1,11 @@
 # Next Steps: Medium Production Workflow Build
 
+**Historical production roadmap.** The current launch sequence is in
+[ROADMAP.md](../ROADMAP.md), with approved scope in
+[DECISIONS.md](../DECISIONS.md). The production suite is retained, and this
+document's phase/status statements must not be treated as today's next task.
+Preserved for the earlier workflow rationale; banner added December 24, 2026.
+
 Last updated: 2026-09-12
 
 ## At A Glance
@@ -30,12 +36,12 @@ Priority order:
 
 Phase 1 PRD/spec documents:
 
-- [Production Workflow POC](/Users/gdylanc/workspace/mythic/mythic/docs/prd/production-workflow-poc.md)
-- [Data Model](/Users/gdylanc/workspace/mythic/mythic/docs/prd/data-model.md)
-- [Workflow Config And Versioning](/Users/gdylanc/workspace/mythic/mythic/docs/prd/workflow-config.md)
-- [Printavo Sync](/Users/gdylanc/workspace/mythic/mythic/docs/prd/printavo-sync.md)
-- [POC Implementation Plan](/Users/gdylanc/workspace/mythic/mythic/docs/prd/poc-implementation-plan.md)
-- [Database Environment Strategy](/Users/gdylanc/workspace/mythic/mythic/docs/prd/database-environment-strategy.md)
+- [Production Workflow POC](prd/production-workflow-poc.md)
+- [Data Model](prd/data-model.md)
+- [Workflow Config And Versioning](prd/workflow-config.md)
+- [Printavo Sync](prd/printavo-sync.md)
+- [POC Implementation Plan](prd/poc-implementation-plan.md)
+- [Database Environment Strategy](prd/database-environment-strategy.md)
 
 ## What We Are Building
 

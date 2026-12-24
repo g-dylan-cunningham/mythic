@@ -1,6 +1,6 @@
 # PRD: Printavo Sync
 
-Last updated: 2026-12-18
+Last updated: 2026-12-24 (workspace read-model clarification; no schedule change).
 
 ## Summary
 
@@ -26,7 +26,7 @@ Neutral fetching does not create production jobs or Delivery Desk jobs.
 
 ## Known Printavo Statuses
 
-See [statuses.md](/Users/gdylanc/workspace/mythic/mythic/docs/business-docs/printavo/statuses/statuses.md).
+See [statuses.md](../business-docs/printavo/statuses/statuses.md).
 
 Production-relevant statuses:
 
@@ -99,10 +99,12 @@ See [configuration](https://vercel.com/docs/schedules/configuration) and
   `Retry-After` is recorded as a shared cooldown instead of holding a function open.
 - Full raw snapshots are retained. Identical JSON is not inserted again. Every
   claimed run records fetched/stored counts and a sanitized success/failure result.
-- The homepage uses one `operations_order_overview()` RPC for its order summaries,
-  saved-order count, and fetch status. Its security-invoker projection preserves
-  the source RLS and excludes full customer, address, pricing, and line-item data.
-  Only the minimal apparel classification facts remain. Details load separately.
+- The active homepage and order-candidate inbox use the paginated
+  `operations_workspace_page()` reader for narrow order summaries, counts,
+  filters and fetch/coverage metadata. The earlier `operations_order_overview()`
+  remains for compatibility; it is not the current homepage reader. Details and
+  full apparel/activity load separately. See
+  [operations workspace](operations-workspace.md) for projection/access boundaries.
 
 ### Hosted Activation
 
