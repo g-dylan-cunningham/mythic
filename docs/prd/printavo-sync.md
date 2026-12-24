@@ -1,6 +1,6 @@
 # PRD: Printavo Sync
 
-Last updated: 2026-12-24 (workspace read-model clarification; no schedule change).
+Last updated: 2026-12-24 (server fetch diagnostics; no schedule change).
 
 ## Summary
 
@@ -126,6 +126,47 @@ production schedule:
 
 Local tests use rollback-only fixtures. They do not activate the hosted schedule.
 The worker refuses a local Supabase target when running on Vercel.
+
+### Diagnosing Fetches in Vercel
+
+Manual, scheduled, and individual-order fetch paths emit structured server log
+lines with the prefix `[printavo.fetch]`. These use Vercel's existing Runtime
+Logs; no logging service, environment variable, migration, or additional
+database/vendor request is needed. Deploy the code before expecting these logs.
+
+1. Open the Mythic project in Vercel, then **Logs > Runtime Logs**.
+2. Select Production, a recent time range, and search for `[printavo.fetch]`.
+   Enable Live before observing the next scheduled run. Alternatively, perform
+   one intentional manual fetch when needed; avoid repeated diagnostic fetches.
+3. Look for `event: failed`. `origin` distinguishes `scheduled`, `manual`, and
+   `order`. `run_id`, when available, matches the saved fetch-history record.
+4. Read `stage`, `error_kind`, and any `http_status` or `db_code`. Failures before
+   claiming a run do not have a run ID. A second `failure_recording` error means
+   the app also failed to save the first failure in fetch history.
+
+| Stage / clue | Meaning |
+| --- | --- |
+| `configuration`, `worker_setup` | Fetch policy or server/client setup could not complete. |
+| `schedule_auth` | The scheduled endpoint rejected authentication; token values are never logged. |
+| `schedule_validation` | Scheduling metadata failed validation or the request was skipped as stale/outside the schedule. |
+| `claim` | The shared ingestion claim RPC failed or returned an unexpected shape. |
+| `vendor_request` + `request_gate` | No new HTTP attempt can proceed through the shared permit gate. `gate_reason` distinguishes unavailable coordination, excessive wait, and missing worker setup. |
+| `vendor_request` + `vendor_http` | Printavo returned the logged HTTP status, such as 401/403/429/5xx. |
+| `vendor_request` + `vendor_configuration`, `timeout`, `network_or_configuration`, or `vendor_response_parse` | Vendor configuration, timeout, transport/URL setup, or response parsing failed. |
+| `vendor_validation` | Returned data did not satisfy the ingestion contract. Validation codes and allowlisted paths give shape clues without rejected values. |
+| `page_storage`, `completion`, `failure_recording` | Page persistence or run finalization failed; a safe database error code is included when supplied by Supabase. |
+
+`started`, `completed`, and `skipped` outcomes are also explicit. Completion
+includes counts, duration, and whether coverage was capped. Logs contain no
+leases, credentials, request headers, raw response/SQL bodies, customer/order
+contents, arbitrary exception messages, or stack traces. The UI and persistent
+audit/fetch history retain their existing sanitized messages. A manual form's
+303 redirect is navigation to the results page, not proof of fetch success.
+
+Vercel captures server console output and supports log search/filtering. Its
+current Hobby retention is one hour, so inspect failures promptly; retention
+depends on the Vercel plan, independently of the Supabase plan. See
+[Vercel Runtime Logs](https://vercel.com/docs/logs/runtime).
 
 ### Reviewing Fetch Results
 

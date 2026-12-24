@@ -16,9 +16,10 @@ internal comments, and operational views. It is not replacing Printavo billing.
 Current employee-facing focus: Order Desk, shared order details, Delivery Desk,
 Delivery Tracking, Pricing, and account/profile/password flows. Tan backgrounds,
 dark text, serif headings, and red accents follow the Delivery Desk visual style.
-The canonical staff address is intended to be `https://ops.mythic.press`;
-the existing Vercel address is `https://mythic-kappa.vercel.app`. DNS and canonical
-Auth-link configuration still require fresh verification.
+The canonical staff address is `https://ops.mythic.press`; the existing Vercel
+address is `https://mythic-kappa.vercel.app`. On December 24 the user reported
+the DNS updates were applied and the staff URL resolves. Resend verification
+and canonical Auth-link configuration still require fresh verification.
 
 ## Architecture and data flow
 
@@ -27,6 +28,10 @@ Auth-link configuration still require fresh verification.
 - Neutral Printavo ingestion stores runs and raw snapshots in Supabase. It
   does not automatically create production or delivery jobs. Saved order IDs
   link into deliberate Delivery Desk scheduling; standalone tasks cover errands.
+- Server-side Printavo diagnostics use `[printavo.fetch]` structured console
+  logs for stages, outcomes and safe HTTP/database codes. They add no API/DB
+  requests and exclude raw errors, credentials and customer content. See
+  [diagnosing fetches](docs/prd/printavo-sync.md#diagnosing-fetches-in-vercel).
 - [Workspace queries](apps/web/lib/printavo/workspace.ts) return compact pages
   of 25 saved orders plus counts/filters. Browsing/searching does not fetch
   Printavo. Apparel and activity sections start closed and load on demand.
@@ -82,8 +87,12 @@ deployment manifest is generated; hosted activation is a separate check.
 Dylan is the external consultant/developer; Cole is Mythic's business owner.
 Latest agreed rollout: Dylan's named account first, Cole next, joint pilot,
 then in-app Team tools before onboarding Allison, Haley, and remaining staff.
-Cole's approval of Dylan's owner access remains to be obtained; documentation
-is not a grant. Allison may be owner or admin; Haley may be admin. Confirm both.
+Dylan has now completed invitation/password setup and reports successful login.
+He explicitly requested Owner access; after the manual SQL Editor instructions,
+hosted readback confirmed role `owner`. The admin API still lacks profile UPDATE
+privileges; this was not resolved by expanding grants. Cole's agreement/access
+duration is a business follow-up. Allison may be owner or admin; Haley may be
+admin. Confirm those assignments separately.
 
 Cole's August 3 roster named Allison (Sales Manager), Haley (Sales Account
 Manager), Dillon (Production Lead), Logan (Production), Dave (Logistics), Tim

@@ -81,6 +81,8 @@ export type PrintavoJsonRequestOptions = {
   retryBaseDelayMs?: number;
 };
 
+export class PrintavoConfigurationError extends Error {}
+
 export class PrintavoHttpError extends Error {
   readonly status: number;
   readonly body: unknown;
@@ -506,7 +508,7 @@ export async function fetchPrintavoOrdersPage({
   const config = getPrintavoConfig();
 
   if (!config.ok) {
-    throw new Error(config.error);
+    throw new PrintavoConfigurationError(config.error);
   }
 
   const url = new URL(`/api/${config.version}/orders`, config.baseUrl);
@@ -529,7 +531,7 @@ export async function fetchPrintavoOrder(orderId: number, options: PrintavoJsonR
   const config = getPrintavoConfig();
 
   if (!config.ok) {
-    throw new Error(config.error);
+    throw new PrintavoConfigurationError(config.error);
   }
 
   const url = new URL(
