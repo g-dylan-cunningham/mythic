@@ -99,16 +99,38 @@ test("secondary failure recording is logged without masking the primary failure"
   assert.doesNotMatch(JSON.stringify(logs.lines), new RegExp(secret));
 });
 
-test("successful and skipped fetches have explicit outcomes and counts without customer/order content", async t => {
+test("fetches log one completion summary and stay silent for expected skips", async t => {
   const logs = capture(t);
   await runCoordinatedPrintavoFetch(database(), { origin: "manual", options, fetchPage: async () => ({ data: [{ id: 1, customer: secret }] }) });
+  assert.equal(logs.events().length, 1);
   assert.equal(logs.events().at(-1).event, "completed");
   assert.equal(logs.events().at(-1).orders_checked, 1);
   assert.equal(logs.events().at(-1).snapshots_stored, 1);
-  const skipped = database(name => name === "printavo_begin_fetch" ? { data: { skip_reason: "cooldown" }, error: null } : undefined);
-  await runSinglePrintavoFetch(skipped, 123, { fetchOrder: async () => { throw new Error("Must not call"); } });
-  assert.equal(logs.events().at(-1).event, "skipped"); assert.equal(logs.events().at(-1).skip_reason, "cooldown");
+  await runSinglePrintavoFetch(database(), 123, { fetchOrder: async () => ({ id: 123, customer: secret }) });
+  assert.equal(logs.events().length, 2);
+  assert.equal(logs.events().at(-1).event, "completed");
+  assert.equal(logs.events().at(-1).origin, "order");
+  for (const reason of ["running", "cooldown", "already_checked", "vendor_cooldown"]) {
+    const skipped = database(name => name === "printavo_begin_fetch" ? { data: { skip_reason: reason }, error: null } : undefined);
+    for (const origin of ["manual", "scheduled"]) {
+      const result = await runCoordinatedPrintavoFetch(skipped, { origin, options, fetchPage: async () => { throw new Error("Must not call"); } });
+      assert.equal(result.skipped, reason);
+    }
+    const result = await runSinglePrintavoFetch(skipped, 123, { fetchOrder: async () => { throw new Error("Must not call"); } });
+    assert.equal(result.skipped, reason);
+    assert.equal(logs.events().length, 2);
+  }
   await assert.rejects(runSinglePrintavoFetch(database(), 123, { fetchOrder: async () => { throw new PrintavoHttpError(secret, 401, secret, secret); } }));
+  assert.equal(logs.events().length, 3);
   assert.equal(logs.events().at(-1).origin, "order"); assert.equal(logs.events().at(-1).http_status, 401);
   assert.doesNotMatch(JSON.stringify(logs.lines), new RegExp(`${secret}|lease|order_id`));
+});
+
+test("unexpected schedule skips remain visible", t => {
+  const logs = capture(t);
+  for (const reason of ["disabled", "outside_schedule_or_stale"]) {
+    logPrintavoFetch("skipped", { origin: "scheduled", stage: "schedule_validation", skip_reason: reason });
+  }
+  assert.deepEqual(logs.events().map(event => event.skip_reason), ["disabled", "outside_schedule_or_stale"]);
+  assert.equal(logs.lines.every(line => line.level === "info"), true);
 });

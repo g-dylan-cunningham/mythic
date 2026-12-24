@@ -2,9 +2,9 @@
 
 Continuity note, December 24, 2026: this checklist preserves item-level work and
 historical local verification. Current launch order is in
-[ROADMAP.md](../../ROADMAP.md), and current context/unknowns are in
-[HANDOFF.md](../../HANDOFF.md). The account-management design discussed after
-this audit is planned, not a completed audit fix or deployed Team UI.
+[ROADMAP.md](../../ROADMAP.md); stable project context is in
+[PROJECT_CONTEXT.md](../../PROJECT_CONTEXT.md). The account-management design
+discussed after this audit is planned, not a completed audit fix or deployed Team UI.
 
 Status reviewed against the current working tree on December 20, 2026.
 Done means implemented and verified locally. Hosted migration/deployment and

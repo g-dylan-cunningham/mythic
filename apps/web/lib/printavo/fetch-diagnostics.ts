@@ -11,10 +11,10 @@ const contextSchema = z.object({
   snapshots_stored: z.number().int().nonnegative().optional(),
   duration_ms: z.number().int().nonnegative().optional(),
   coverage_limited: z.boolean().optional(),
-  skip_reason: z.enum(["running", "cooldown", "already_checked", "vendor_cooldown", "disabled", "outside_schedule_or_stale"]).optional(),
+  skip_reason: z.enum(["disabled", "outside_schedule_or_stale"]).optional(),
 });
 export type PrintavoFetchLogContext = z.infer<typeof contextSchema>;
-type FetchLogEvent = "started" | "skipped" | "completed" | "failed";
+type FetchLogEvent = "skipped" | "completed" | "failed";
 
 // A code is useful; provider messages, SQL details, bodies, URLs, headers and
 // stacks can contain credentials/customer data and must never be serialized.

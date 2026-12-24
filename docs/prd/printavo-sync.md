@@ -156,8 +156,9 @@ database/vendor request is needed. Deploy the code before expecting these logs.
 | `vendor_validation` | Returned data did not satisfy the ingestion contract. Validation codes and allowlisted paths give shape clues without rejected values. |
 | `page_storage`, `completion`, `failure_recording` | Page persistence or run finalization failed; a safe database error code is included when supplied by Supabase. |
 
-`started`, `completed`, and `skipped` outcomes are also explicit. Completion
-includes counts, duration, and whether coverage was capped. Logs contain no
+Successful fetches emit one `completed` summary with counts, duration and coverage
+limits. Routine starts and busy/cooldown/already-checked skips are silent;
+disabled or stale/outside-schedule skips remain visible. Logs contain no
 leases, credentials, request headers, raw response/SQL bodies, customer/order
 contents, arbitrary exception messages, or stack traces. The UI and persistent
 audit/fetch history retain their existing sanitized messages. A manual form's

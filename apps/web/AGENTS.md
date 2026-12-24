@@ -6,12 +6,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 ## Repository instructions and documentation
 
-Follow the root [AGENTS.md](../../AGENTS.md), including its security, retained
-feature, verification, and documentation-maintenance rules. Keep
-[project context](../../PROJECT_CONTEXT.md), [decisions](../../DECISIONS.md),
-[roadmap](../../ROADMAP.md), and [handoff](../../HANDOFF.md) current when web work
-changes them. Link new feature documentation, including Markdown beside code,
-from the appropriate core file and the [README index](../../README.md#feature-and-reference-documents).
+Follow the root [AGENTS.md](../../AGENTS.md), including selective documentation
+maintenance. Read only the context/guides relevant to the task; index new durable
+feature docs in [README](../../README.md#feature-and-reference-documents).
 
 Use the tan operational desk styling for current employee-facing work. Keep
 order line items and activity lazy, preserve URL search/return context, and

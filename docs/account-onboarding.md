@@ -5,7 +5,7 @@ Rollout context refreshed December 24, 2026. Follow the current
 approval, Cole next, a joint pilot, then Team administration before Allison,
 Haley, and remaining staff. This runbook describes the technical steps; it does
 not imply hosted settings are already configured or authorize a bulk rollout.
-See [HANDOFF.md](../HANDOFF.md) for outstanding verification.
+See [ROADMAP.md](../ROADMAP.md) for outstanding onboarding work.
 
 The app now has `/account` (profile), `/account/password` (change password),
 `/account/recover` (existing-account setup or recovery), and `/auth/confirm`

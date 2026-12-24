@@ -25,7 +25,6 @@ export async function runCoordinatedPrintavoFetch(client: SupabaseClient, {
   const diagnostic: PrintavoFetchLogContext = { origin, stage: "configuration" };
   const result: FetchResult = { syncRunId: null, pagesFetched: 0, scannedOrders: 0, snapshotsStored: 0, coverageLimited: false };
   let claim: { run_id: string; lease: string; coverage_since?: string | null } | undefined;
-  logPrintavoFetch("started", diagnostic);
   try {
     const settings = printavoFetchConfigSchema.shape.fetch.parse(options);
     const policy = printavoFetchConfigSchema.shape.coverage.parse(coverage);
@@ -35,7 +34,6 @@ export async function runCoordinatedPrintavoFetch(client: SupabaseClient, {
     if (claimed.error) throw claimed.error;
     if (!parsedClaim.success) throw parsedClaim.error;
     if ("skip_reason" in parsedClaim.data) {
-      logPrintavoFetch("skipped", { ...diagnostic, skip_reason: parsedClaim.data.skip_reason });
       return { ...result, skipped: parsedClaim.data.skip_reason };
     }
     claim = parsedClaim.data;
@@ -107,7 +105,6 @@ export async function runSinglePrintavoFetch(client: SupabaseClient, orderId: nu
   const started = Date.now();
   const diagnostic: PrintavoFetchLogContext = { origin: "order", stage: "configuration" };
   let claim: { run_id: string; lease: string } | undefined;
-  logPrintavoFetch("started", diagnostic);
   try {
     const id = z.number().int().positive().safe().parse(orderId);
     diagnostic.stage = "claim";
@@ -116,7 +113,6 @@ export async function runSinglePrintavoFetch(client: SupabaseClient, orderId: nu
     if (claimed.error) throw claimed.error;
     if (!parsed.success) throw parsed.error;
     if ("skip_reason" in parsed.data) {
-      logPrintavoFetch("skipped", { ...diagnostic, skip_reason: parsed.data.skip_reason });
       return { skipped: parsed.data.skip_reason, updated: false };
     }
     claim = parsed.data;
